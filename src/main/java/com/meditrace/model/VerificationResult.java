@@ -21,26 +21,44 @@ public class VerificationResult {
     private long previousScans;
     private final List<JourneyStep> journey = new ArrayList<>();
 
+    /**
+     * Creates a result with the status's default message.
+     *
+     * @param packCode normalised code that was checked
+     * @param status   initial status
+     */
     public VerificationResult(String packCode, VerificationStatus status) {
         this.packCode = packCode;
         this.status = status;
         this.detail = status.getDefaultMessage();
     }
 
+    /**
+     * Appends one step to the journey timeline.
+     *
+     * @param step the step
+     */
     public void addStep(JourneyStep step) {
         journey.add(step);
     }
 
     // ---------------------------------------------------------------- getters / setters
 
+    /** Returns the pack code. */
     public String getPackCode() {
         return packCode;
     }
 
+    /** Returns the status. */
     public VerificationStatus getStatus() {
         return status;
     }
 
+    /**
+     * Sets the status.
+     *
+     * @param status the new status
+     */
     public void setStatus(VerificationStatus status) {
         this.status = status;
     }
@@ -50,62 +68,105 @@ public class VerificationResult {
         return detail;
     }
 
+    /**
+     * Sets the detail.
+     *
+     * @param detail the new detail
+     */
     public void setDetail(String detail) {
         this.detail = detail;
     }
 
+    /** Returns the pack. */
     public Pack getPack() {
         return pack;
     }
 
+    /**
+     * Sets the pack.
+     *
+     * @param pack the new pack
+     */
     public void setPack(Pack pack) {
         this.pack = pack;
     }
 
+    /** Returns the batch. */
     public Batch getBatch() {
         return batch;
     }
 
+    /**
+     * Sets the batch.
+     *
+     * @param batch the new batch
+     */
     public void setBatch(Batch batch) {
         this.batch = batch;
     }
 
+    /** Returns the manufacturer. */
     public User getManufacturer() {
         return manufacturer;
     }
 
+    /**
+     * Sets the manufacturer.
+     *
+     * @param manufacturer the new manufacturer
+     */
     public void setManufacturer(User manufacturer) {
         this.manufacturer = manufacturer;
     }
 
+    /** Returns the current holder. */
     public User getCurrentHolder() {
         return currentHolder;
     }
 
+    /**
+     * Sets the current holder.
+     *
+     * @param currentHolder the new current holder
+     */
     public void setCurrentHolder(User currentHolder) {
         this.currentHolder = currentHolder;
     }
 
+    /** Returns the recall. */
     public Recall getRecall() {
         return recall;
     }
 
+    /**
+     * Sets the recall.
+     *
+     * @param recall the new recall
+     */
     public void setRecall(Recall recall) {
         this.recall = recall;
     }
 
+    /** Returns the previous scans. */
     public long getPreviousScans() {
         return previousScans;
     }
 
+    /**
+     * Sets the previous scans.
+     *
+     * @param previousScans the new previous scans
+     */
     public void setPreviousScans(long previousScans) {
         this.previousScans = previousScans;
     }
 
+    /** Returns the journey. */
     public List<JourneyStep> getJourney() {
         return Collections.unmodifiableList(journey);
     }
 
+    /** Returns whether found. */
     public boolean isFound() {
         return status != VerificationStatus.NOT_FOUND;
     }

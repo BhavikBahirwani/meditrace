@@ -110,10 +110,24 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
                 MAPPER, batchId);
     }
 
+    /**
+     * Counts the consignments shipped to a user.
+     *
+     * @param userId the receiver
+     * @return number of HANDOVER records
+     * @throws DataAccessException on SQL errors
+     */
     public long countHandoversTo(long userId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM transactions WHERE tx_type = 'HANDOVER' AND to_user_id = ?", userId);
     }
 
+    /**
+     * Counts the consignments shipped by a user.
+     *
+     * @param userId the sender
+     * @return number of HANDOVER records
+     * @throws DataAccessException on SQL errors
+     */
     public long countHandoversFrom(long userId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM transactions WHERE tx_type = 'HANDOVER' AND from_user_id = ?", userId);
     }

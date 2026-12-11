@@ -25,14 +25,17 @@ public enum VerificationStatus {
         this.defaultMessage = defaultMessage;
     }
 
+    /** Returns the label. */
     public String getLabel() {
         return label;
     }
 
+    /** Returns the css class. */
     public String getCssClass() {
         return cssClass;
     }
 
+    /** Returns the default message. */
     public String getDefaultMessage() {
         return defaultMessage;
     }

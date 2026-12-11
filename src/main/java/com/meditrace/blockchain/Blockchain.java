@@ -12,12 +12,12 @@ import java.util.Optional;
 
 /**
  * The in-memory MediTrace ledger: an ordered {@code List<Block>} starting with a genesis block.
- * <p>
- * This class is pure Java (no JDBC) so it can be unit-tested on its own. Persistence is
+ *
+ * <p>This class is pure Java (no JDBC) so it can be unit-tested on its own. Persistence is
  * done by {@link Miner} through a {@link LedgerGateway}; at start-up the chain is rebuilt
  * from the {@code blocks} table with {@link #fromBlocks(List, int)}.
- * <p>
- * <b>Thread safety:</b> the Miner thread appends blocks while servlet threads and the
+ *
+ * <p><b>Thread safety:</b> the Miner thread appends blocks while servlet threads and the
  * {@link ChainValidator} read them, so every method that touches the list is
  * {@code synchronized} on this object, and readers receive immutable snapshots.
  */
@@ -172,18 +172,36 @@ public class Blockchain implements Verifiable {
 
     // ---------------------------------------------------------------- reading
 
+    /** Returns the latest block. */
     public synchronized Block getLatestBlock() {
         return chain.get(chain.size() - 1);
     }
 
+    /**
+     * Looks up a block by its index.
+     *
+     * @param index block number, 0 = genesis
+     * @return the block, or empty if the chain is shorter
+     */
     public synchronized Optional<Block> getBlock(int index) {
         return (index >= 0 && index < chain.size()) ? Optional.of(chain.get(index)) : Optional.empty();
     }
 
+    /**
+     * Looks up a block by its hash (constant-time map lookup).
+     *
+     * @param hash 64-character block hash
+     * @return the block, or empty if no block has this hash
+     */
     public synchronized Optional<Block> findByHash(String hash) {
         return Optional.ofNullable(blocksByHash.get(hash));
     }
 
+    /**
+     * Number of blocks, including the genesis block.
+     *
+     * @return chain length
+     */
     public synchronized int size() {
         return chain.size();
     }
@@ -193,6 +211,7 @@ public class Blockchain implements Verifiable {
         return Collections.unmodifiableList(new ArrayList<>(chain));
     }
 
+    /** Returns the difficulty. */
     public int getDifficulty() {
         return difficulty;
     }

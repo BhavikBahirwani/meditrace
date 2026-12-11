@@ -8,6 +8,11 @@ public class AuthenticationException extends MediTraceException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates the exception.
+     *
+     * @param message text that is safe to show on the login / sign-up form
+     */
     public AuthenticationException(String message) {
         super(message);
     }

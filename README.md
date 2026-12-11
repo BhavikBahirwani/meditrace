@@ -1,5 +1,7 @@
 # MediTrace
 
+[![build](https://github.com/BhavikBahirwani/meditrace/actions/workflows/build.yml/badge.svg)](https://github.com/BhavikBahirwani/meditrace/actions/workflows/build.yml)
+
 **Scan. Verify. Trust your medicine.**
 
 MediTrace is a blockchain-based medicine supply-chain traceability system for India, built as a Java web application (Servlets + JSP + JDBC + MySQL). Every pack gets a unique code at the factory. Each step from **Manufacturer → Distributor → Pharmacy** is sealed into a tamper-evident chain of SHA-256 blocks. A customer scans the QR on the pack and immediately sees one of:

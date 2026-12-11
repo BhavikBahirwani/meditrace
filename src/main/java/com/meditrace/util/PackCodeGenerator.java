@@ -7,8 +7,8 @@ import java.util.Set;
 
 /**
  * Generates unique pack codes such as {@code MT-B1023-7F3A9C}.
- * <p>
- * {@link SecureRandom} (not {@code java.util.Random}) is used so codes cannot be predicted
+ *
+ * <p>{@link SecureRandom} (not {@code java.util.Random}) is used so codes cannot be predicted
  * by a counterfeiter who has seen a few genuine ones.
  */
 public final class PackCodeGenerator {

@@ -6,8 +6,8 @@ import java.sql.Connection;
 
 /**
  * Supplies JDBC connections to DAOs and services.
- * <p>
- * In the running application this is {@link DBConnection} (MySQL, settings from
+ *
+ * <p>In the running application this is {@link DBConnection} (MySQL, settings from
  * {@code db.properties}). Tests pass a lambda that opens an in-memory H2 database, or a
  * Mockito mock, so the same DAO and service code can be exercised without MySQL.
  * (Dependency injection without a framework: the dependency is a constructor argument.)

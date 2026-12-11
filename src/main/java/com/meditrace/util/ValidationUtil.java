@@ -23,6 +23,12 @@ public final class ValidationUtil {
         // no instances
     }
 
+    /**
+     * Checks for null, empty or whitespace-only text.
+     *
+     * @param s the text
+     * @return true if there is nothing to use
+     */
     public static boolean isBlank(String s) {
         return s == null || s.isBlank();
     }
@@ -32,14 +38,32 @@ public final class ValidationUtil {
         return isBlank(s) ? null : s.trim();
     }
 
+    /**
+     * Checks the username rule (3-30 letters, digits, dot, underscore, hyphen).
+     *
+     * @param s the username
+     * @return true if valid
+     */
     public static boolean isValidUsername(String s) {
         return s != null && USERNAME.matcher(s).matches();
     }
 
+    /**
+     * Checks the basic shape of an email address (max 120 characters).
+     *
+     * @param s the address
+     * @return true if valid
+     */
     public static boolean isValidEmail(String s) {
         return s != null && s.length() <= 120 && EMAIL.matcher(s).matches();
     }
 
+    /**
+     * Checks the password length rule.
+     *
+     * @param s the password
+     * @return true if between the minimum and 128 characters
+     */
     public static boolean isValidPassword(String s) {
         return s != null && s.length() >= MIN_PASSWORD_LENGTH && s.length() <= 128;
     }
@@ -55,10 +79,22 @@ public final class ValidationUtil {
         return raw.trim().replace(" ", "").toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * Checks the printed code format, e.g. MT-B1023-7F3A9C.
+     *
+     * @param s a normalised code
+     * @return true if valid
+     */
     public static boolean isValidPackCode(String s) {
         return s != null && PACK_CODE.matcher(s).matches();
     }
 
+    /**
+     * Checks the batch number format, e.g. B1023.
+     *
+     * @param s the batch number
+     * @return true if valid
+     */
     public static boolean isValidBatchNo(String s) {
         return s != null && BATCH_NO.matcher(s).matches();
     }

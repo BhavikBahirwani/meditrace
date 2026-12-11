@@ -6,8 +6,8 @@ import java.util.List;
 
 /**
  * The bridge between the pure-Java blockchain package and the database.
- * <p>
- * The {@link Miner} and {@link ChainValidator} only know this interface, not JDBC; the
+ *
+ * <p>The {@link Miner} and {@link ChainValidator} only know this interface, not JDBC; the
  * real implementation is {@link com.meditrace.service.LedgerService}. Unit tests can plug
  * in a simple in-memory fake. (Dependency inversion: high-level code depends on an
  * abstraction, not on the DAO classes.)

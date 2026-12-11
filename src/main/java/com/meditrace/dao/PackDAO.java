@@ -96,6 +96,13 @@ public class PackDAO extends AbstractDAO implements GenericDAO<Pack, Long> {
         return queryOne("SELECT " + COLUMNS + " FROM packs WHERE pack_code = ?", MAPPER, packCode);
     }
 
+    /**
+     * All packs of one batch, in creation order.
+     *
+     * @param batchId the batch
+     * @return packs
+     * @throws DataAccessException on SQL errors
+     */
     public List<Pack> findByBatch(long batchId) throws DataAccessException {
         return queryList("SELECT " + COLUMNS + " FROM packs WHERE batch_id = ? ORDER BY pack_id", MAPPER, batchId);
     }
@@ -105,15 +112,38 @@ public class PackDAO extends AbstractDAO implements GenericDAO<Pack, Long> {
         return queryList("SELECT pack_code FROM packs WHERE batch_id = ?", rs -> rs.getString(1), batchId);
     }
 
+    /**
+     * Counts the packs a participant holds with a given status.
+     *
+     * @param holderId the participant
+     * @param status   IN_CHAIN, IN_TRANSIT or SOLD
+     * @return number of packs
+     * @throws DataAccessException on SQL errors
+     */
     public long countByHolderAndStatus(long holderId, PackStatus status) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM packs WHERE current_holder_id = ? AND status = ?", holderId, status);
     }
 
+    /**
+     * Counts every pack a manufacturer has produced.
+     *
+     * @param manufacturerId the manufacturer
+     * @return number of packs
+     * @throws DataAccessException on SQL errors
+     */
     public long countByManufacturer(long manufacturerId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM packs p JOIN batches b ON b.batch_id = p.batch_id "
                 + "WHERE b.manufacturer_id = ?", manufacturerId);
     }
 
+    /**
+     * Counts a manufacturer's packs with a given status, wherever they are now.
+     *
+     * @param manufacturerId the manufacturer
+     * @param status         pack status
+     * @return number of packs
+     * @throws DataAccessException on SQL errors
+     */
     public long countByManufacturerAndStatus(long manufacturerId, PackStatus status) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM packs p JOIN batches b ON b.batch_id = p.batch_id "
                 + "WHERE b.manufacturer_id = ? AND p.status = ?", manufacturerId, status);

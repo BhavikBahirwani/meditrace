@@ -25,8 +25,8 @@ import java.util.logging.Logger;
 /**
  * Application life-cycle hook: runs once when Tomcat deploys MediTrace and once when it
  * stops it.
- * <p>
- * <b>Start-up</b>
+ *
+ * <p><b>Start-up</b>
  * <ol>
  *   <li>checks the database connection ({@code db.properties});</li>
  *   <li>loads the blockchain from the {@code blocks} table, creating the genesis block if
@@ -38,8 +38,8 @@ import java.util.logging.Logger;
  * </ol>
  * If the database is unreachable the app still starts; pages then show a clear
  * "database not connected" message instead of crashing.
- * <p>
- * <b>Shutdown</b> stops both background threads and deregisters the JDBC driver, so
+ *
+ * <p><b>Shutdown</b> stops both background threads and deregisters the JDBC driver, so
  * redeploying in Eclipse does not leak threads or classloaders.
  */
 @WebListener

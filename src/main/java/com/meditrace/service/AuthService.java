@@ -18,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Registration and login rules.
- * <p>
- * Includes a simple brute-force guard: after {@value #MAX_FAILURES} wrong passwords a
+ *
+ * <p>Includes a simple brute-force guard: after {@value #MAX_FAILURES} wrong passwords a
  * username is locked for 5 minutes. The counters live in a {@link ConcurrentHashMap}
  * because many servlet threads log in at the same time.
  */
@@ -34,7 +34,21 @@ public class AuthService {
     /** Shared across all AuthService instances: username -> failed attempts. */
     private static final Map<String, FailedAttempts> FAILURES = new ConcurrentHashMap<>();
 
-    private final UserDAO userDAO = new UserDAO();
+    private final UserDAO userDAO;
+
+    /** Production constructor: accounts are stored in MySQL. */
+    public AuthService() {
+        this(new UserDAO());
+    }
+
+    /**
+     * Constructor used by unit tests to supply a mock DAO.
+     *
+     * @param userDAO access to the users table
+     */
+    public AuthService(UserDAO userDAO) {
+        this.userDAO = userDAO;
+    }
 
     /** Failure counter for one username (immutable; replaced atomically via Map.merge). */
     private record FailedAttempts(int count, Instant lastFailure) {
@@ -46,8 +60,11 @@ public class AuthService {
     /**
      * Checks username + password.
      *
+     * @param username the account name typed on the login form
+     * @param password the plain password typed on the login form
      * @return the logged-in user (as its concrete subclass)
      * @throws AuthenticationException with a message that is safe to show
+     * @throws DataAccessException     if the database cannot be read
      */
     public User login(String username, String password) throws AuthenticationException, DataAccessException {
         if (ValidationUtil.isBlank(username) || ValidationUtil.isBlank(password)) {
@@ -76,13 +93,24 @@ public class AuthService {
     /**
      * Validates the form and creates a new account.
      *
+     * @param username  login name (3-30 letters, digits, dots, dashes or underscores)
+     * @param email     contact email, must be unique
+     * @param password  plain password (hashed with PBKDF2 before storing)
+     * @param confirm   the password typed a second time
+     * @param fullName  the person's name
+     * @param roleValue MANUFACTURER, DISTRIBUTOR or PHARMACY
+     * @param company   company name
+     * @param city      city of the business
+     * @param licenseNo optional drug licence number
+     * @return the saved user, with its generated id
      * @throws AuthenticationException describing the first invalid field
+     * @throws DataAccessException     if the database cannot be written
      */
     public User register(String username, String email, String password, String confirm, String fullName,
                          String roleValue, String company, String city, String licenseNo)
             throws AuthenticationException, DataAccessException {
 
-        Role role = Role.parse(roleValue)
+        final Role role = Role.parse(roleValue)
                 .orElseThrow(() -> new AuthenticationException("Please choose your role in the supply chain."));
         if (!ValidationUtil.isValidUsername(username)) {
             throw new AuthenticationException("Username must be 3-30 letters, digits, dots, dashes or underscores.");

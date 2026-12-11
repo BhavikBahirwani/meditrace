@@ -17,6 +17,7 @@ import com.meditrace.model.Scan;
 import com.meditrace.model.StatCard;
 import com.meditrace.model.StockLine;
 import com.meditrace.model.User;
+import com.meditrace.util.ConnectionProvider;
 
 import java.util.List;
 
@@ -27,23 +28,56 @@ public class DashboardService {
 
     private static final int RECENT_LIMIT = 8;
 
-    private final BatchDAO batchDAO = new BatchDAO();
-    private final PackDAO packDAO = new PackDAO();
-    private final TransactionDAO transactionDAO = new TransactionDAO();
-    private final ScanDAO scanDAO = new ScanDAO();
-    private final RecallDAO recallDAO = new RecallDAO();
-    private final ReportDAO reportDAO = new ReportDAO();
+    private final BatchDAO batchDAO;
+    private final PackDAO packDAO;
+    private final TransactionDAO transactionDAO;
+    private final ScanDAO scanDAO;
+    private final RecallDAO recallDAO;
+    private final ReportDAO reportDAO;
 
     private final Blockchain blockchain;
     private final Miner miner;
     private final ChainValidator validator;
 
+    /**
+     * Production constructor: statistics come from MySQL.
+     *
+     * @param blockchain the in-memory chain (for its length), may be null
+     * @param miner      the miner (for its queue length), may be null
+     * @param validator  the periodic validator (for its last report), may be null
+     */
     public DashboardService(Blockchain blockchain, Miner miner, ChainValidator validator) {
+        this(blockchain, miner, validator, ConnectionProvider.mysql());
+    }
+
+    /**
+     * Creates the service on a specific database (H2 in the integration tests).
+     *
+     * @param blockchain  the in-memory chain, may be null
+     * @param miner       the miner, may be null
+     * @param validator   the periodic validator, may be null
+     * @param connections source of JDBC connections for the DAOs
+     */
+    public DashboardService(Blockchain blockchain, Miner miner, ChainValidator validator,
+                            ConnectionProvider connections) {
         this.blockchain = blockchain;
         this.miner = miner;
         this.validator = validator;
+        this.batchDAO = new BatchDAO(connections);
+        this.packDAO = new PackDAO(connections);
+        this.transactionDAO = new TransactionDAO(connections);
+        this.scanDAO = new ScanDAO(connections);
+        this.recallDAO = new RecallDAO(connections);
+        this.reportDAO = new ReportDAO(connections);
     }
 
+    /**
+     * Builds the dashboard for one user; the numbers depend on the role.
+     *
+     * @param user the logged-in user
+     * @return stats, activity, stock, scans and chain status
+     * @throws DataAccessException on database errors
+     */
     public DashboardView build(User user) throws DataAccessException {
         long id = user.getUserId();
         List<StatCard> stats;
@@ -71,7 +105,8 @@ public class DashboardService {
                 stats = List.of(
                         new StatCard("Packs in stock", packDAO.countByHolderAndStatus(id, PackStatus.IN_CHAIN),
                                 "in your warehouse"),
-                        new StatCard("Consignments received", transactionDAO.countHandoversTo(id), "from manufacturers"),
+                        new StatCard("Consignments received", transactionDAO.countHandoversTo(id),
+                                "from manufacturers"),
                         new StatCard("Consignments dispatched", transactionDAO.countHandoversFrom(id), "to pharmacies"),
                         new StatCard("Recalled batches held", recalled, "must be returned",
                                 recalled > 0 ? "alert" : ""));

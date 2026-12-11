@@ -10,6 +10,12 @@ public final class UserFactory {
         // no instances
     }
 
+    /**
+     * Creates an empty user of the right subclass (Factory Method).
+     *
+     * @param role the role
+     * @return a new Manufacturer, Distributor or Pharmacy
+     */
     public static User create(Role role) {
         // Switch expression (Java 14+): the compiler checks that every enum constant is handled.
         return switch (role) {

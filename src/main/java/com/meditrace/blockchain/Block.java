@@ -6,13 +6,13 @@ import java.util.Objects;
 
 /**
  * One block of the MediTrace ledger.
- * <p>
- * The block hash is {@code SHA-256(index + prevHash + timestamp + dataJson + nonce)}.
+ *
+ * <p>The block hash is {@code SHA-256(index + prevHash + timestamp + dataJson + nonce)}.
  * Because each block stores the hash of the previous one ({@code prevHash}), changing any
  * old block changes its hash and breaks every link after it - that is what makes the
  * ledger tamper-evident.
- * <p>
- * A light proof-of-work is applied: the nonce is incremented until the hash starts with
+ *
+ * <p>A light proof-of-work is applied: the nonce is incremented until the hash starts with
  * {@code difficulty} zeros (2 by default), which keeps mining fast on a laptop while still
  * demonstrating the concept.
  */
@@ -86,34 +86,46 @@ public class Block implements Hashable, Verifiable {
 
     // ---------------------------------------------------------------- getters
 
+    /** Returns the index. */
     public int getIndex() {
         return index;
     }
 
+    /** Returns the prev hash. */
     public String getPrevHash() {
         return prevHash;
     }
 
+    /** Returns the timestamp. */
     public long getTimestamp() {
         return timestamp;
     }
 
+    /** Returns the data json. */
     public String getDataJson() {
         return dataJson;
     }
 
+    /** Returns the nonce. */
     public long getNonce() {
         return nonce;
     }
 
+    /** Returns the hash. */
     public String getHash() {
         return hash;
     }
 
+    /** Returns the signature. */
     public String getSignature() {
         return signature;
     }
 
+    /**
+     * Sets the signature.
+     *
+     * @param signature the new signature
+     */
     public void setSignature(String signature) {
         this.signature = signature;
     }

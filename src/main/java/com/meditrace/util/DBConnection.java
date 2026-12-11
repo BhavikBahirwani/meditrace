@@ -11,12 +11,12 @@ import java.util.Properties;
 
 /**
  * Thread-safe <b>Singleton</b> that owns the JDBC settings and hands out connections.
- * <p>
- * Settings are read once from {@code db.properties} on the classpath
+ *
+ * <p>Settings are read once from {@code db.properties} on the classpath
  * ({@code src/main/resources/db.properties}). That file is git-ignored; the committed
  * {@code db.properties.example} shows its format. No credentials are hard-coded here.
- * <p>
- * Each call to {@link #getConnection()} opens a new connection which the caller must close,
+ *
+ * <p>Each call to {@link #getConnection()} opens a new connection which the caller must close,
  * always with try-with-resources:
  * <pre>
  * try (Connection con = DBConnection.getInstance().getConnection();

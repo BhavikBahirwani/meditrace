@@ -7,8 +7,8 @@ import java.time.LocalDateTime;
 /**
  * Immutable result of one full-chain verification run (shown as the
  * "chain verified" banner on every dashboard).
- * <p>
- * Written as a plain class with getters (not a record) so JSP Expression Language can
+ *
+ * <p>Written as a plain class with getters (not a record) so JSP Expression Language can
  * read its properties on Tomcat 10.1.
  */
 public final class ValidationReport {
@@ -19,6 +19,14 @@ public final class ValidationReport {
     private final String message;
     private final LocalDateTime checkedAt;
 
+    /**
+     * Creates a report.
+     *
+     * @param valid         whether every check passed
+     * @param blocksChecked how many blocks were examined
+     * @param brokenAtIndex index of the first bad block, or -1
+     * @param message       human-readable summary
+     */
     public ValidationReport(boolean valid, int blocksChecked, int brokenAtIndex,
                             String message, LocalDateTime checkedAt) {
         this.valid = valid;
@@ -40,22 +48,27 @@ public final class ValidationReport {
         return new ValidationReport(false, blocksChecked, brokenAtIndex, reason, LocalDateTime.now());
     }
 
+    /** Returns whether valid. */
     public boolean isValid() {
         return valid;
     }
 
+    /** Returns the blocks checked. */
     public int getBlocksChecked() {
         return blocksChecked;
     }
 
+    /** Returns the broken at index. */
     public int getBrokenAtIndex() {
         return brokenAtIndex;
     }
 
+    /** Returns the message. */
     public String getMessage() {
         return message;
     }
 
+    /** Returns the checked at. */
     public LocalDateTime getCheckedAt() {
         return checkedAt;
     }

@@ -65,7 +65,8 @@ public class ScanDAO extends AbstractDAO implements GenericDAO<Scan, Long> {
     @Override
     public Long save(Scan s) throws DataAccessException {
         long id = insertAndGetKey(
-                "INSERT INTO scans (pack_code, pack_id, result, city, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO scans (pack_code, pack_id, result, city, ip_address, user_agent) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)",
                 s.getPackCode(), s.getPackId(), s.getResult(), s.getCity(), s.getIpAddress(), s.getUserAgent());
         s.setScanId(id);
         return id;
@@ -83,6 +84,13 @@ public class ScanDAO extends AbstractDAO implements GenericDAO<Scan, Long> {
         return queryLong("SELECT COUNT(*) FROM scans WHERE pack_code = ?", packCode);
     }
 
+    /**
+     * Counts customer scans of a manufacturer's packs.
+     *
+     * @param manufacturerId the manufacturer
+     * @return number of scans
+     * @throws DataAccessException on SQL errors
+     */
     public long countForManufacturer(long manufacturerId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) " + FOR_MANUFACTURER, manufacturerId);
     }
@@ -93,15 +101,38 @@ public class ScanDAO extends AbstractDAO implements GenericDAO<Scan, Long> {
                 manufacturerId);
     }
 
+    /**
+     * Counts customer scans of packs held (or sold) by a participant.
+     *
+     * @param holderId the distributor or pharmacy
+     * @return number of scans
+     * @throws DataAccessException on SQL errors
+     */
     public long countForHolder(long holderId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) " + FOR_HOLDER, holderId);
     }
 
+    /**
+     * Latest scans of a manufacturer's packs.
+     *
+     * @param manufacturerId the manufacturer
+     * @param limit          maximum rows
+     * @return scans, newest first
+     * @throws DataAccessException on SQL errors
+     */
     public List<Scan> findRecentForManufacturer(long manufacturerId, int limit) throws DataAccessException {
         return queryList("SELECT " + COLUMNS + " " + FOR_MANUFACTURER + "ORDER BY s.scanned_at DESC LIMIT ?",
                 MAPPER, manufacturerId, limit);
     }
 
+    /**
+     * Latest scans of packs held (or sold) by a participant.
+     *
+     * @param holderId the distributor or pharmacy
+     * @param limit    maximum rows
+     * @return scans, newest first
+     * @throws DataAccessException on SQL errors
+     */
     public List<Scan> findRecentForHolder(long holderId, int limit) throws DataAccessException {
         return queryList("SELECT " + COLUMNS + " " + FOR_HOLDER + "ORDER BY s.scanned_at DESC LIMIT ?",
                 MAPPER, holderId, limit);

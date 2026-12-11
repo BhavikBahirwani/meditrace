@@ -103,14 +103,35 @@ public class BatchDAO extends AbstractDAO implements GenericDAO<Batch, Long> {
 
     // ---------------------------------------------------------------- extra finders
 
+    /**
+     * Finds a batch by its printed number.
+     *
+     * @param batchNo e.g. "B1023"
+     * @return the batch, or empty
+     * @throws DataAccessException on SQL errors
+     */
     public Optional<Batch> findByBatchNo(String batchNo) throws DataAccessException {
         return queryOne("SELECT " + COLUMNS + " FROM batches WHERE batch_no = ?", MAPPER, batchNo);
     }
 
+    /**
+     * Checks whether a batch number is already used.
+     *
+     * @param batchNo e.g. "B1023"
+     * @return true if a batch has this number
+     * @throws DataAccessException on SQL errors
+     */
     public boolean existsByBatchNo(String batchNo) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM batches WHERE batch_no = ?", batchNo) > 0;
     }
 
+    /**
+     * Counts the batches registered by one manufacturer.
+     *
+     * @param manufacturerId the manufacturer
+     * @return number of batches
+     * @throws DataAccessException on SQL errors
+     */
     public long countByManufacturer(long manufacturerId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM batches WHERE manufacturer_id = ?", manufacturerId);
     }

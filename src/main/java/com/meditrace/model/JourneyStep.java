@@ -15,6 +15,18 @@ public class JourneyStep {
     private final String shortHash;
     private final boolean verified;
 
+    /**
+     * Creates a timeline step.
+     *
+     * @param label      what happened, e.g. "Received by distributor"
+     * @param actor      company name
+     * @param city       city
+     * @param timeText   formatted time
+     * @param roleSlug   manufacturer / distributor / pharmacy / customer (dot colour)
+     * @param blockIndex sealing block, or null
+     * @param shortHash  first characters of the block hash
+     * @param verified   true if the step's records checked out
+     */
     public JourneyStep(String label, String actor, String city, String timeText, String roleSlug,
                        Integer blockIndex, String shortHash, boolean verified) {
         this.label = label;
@@ -27,30 +39,37 @@ public class JourneyStep {
         this.verified = verified;
     }
 
+    /** Returns the label. */
     public String getLabel() {
         return label;
     }
 
+    /** Returns the actor. */
     public String getActor() {
         return actor;
     }
 
+    /** Returns the city. */
     public String getCity() {
         return city;
     }
 
+    /** Returns the time text. */
     public String getTimeText() {
         return timeText;
     }
 
+    /** Returns the role slug. */
     public String getRoleSlug() {
         return roleSlug;
     }
 
+    /** Returns the block index. */
     public Integer getBlockIndex() {
         return blockIndex;
     }
 
+    /** Returns the short hash. */
     public String getShortHash() {
         return shortHash;
     }
