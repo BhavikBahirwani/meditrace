@@ -7,17 +7,17 @@ import java.util.Optional;
 
 /**
  * Abstract base class for every supply-chain participant (one row of the {@code users} table).
- * <p>
- * <b>Abstraction:</b> a plain "User" never exists - every account is a
+ *
+ * <p><b>Abstraction:</b> a plain "User" never exists - every account is a
  * {@link Manufacturer}, {@link Distributor} or {@link Pharmacy}. Shared state (name,
  * company, city ...) lives here; role-specific behaviour is declared {@code abstract}
  * and supplied by each subclass.
- * <p>
- * <b>Polymorphism:</b> code such as the verify page's journey timeline holds a
+ *
+ * <p><b>Polymorphism:</b> code such as the verify page's journey timeline holds a
  * {@code User} reference and calls {@link #getJourneyLabel()} - the JVM picks the right
  * subclass method at runtime (dynamic dispatch).
- * <p>
- * <b>Encapsulation:</b> fields are private and reached through getters/setters.
+ *
+ * <p><b>Encapsulation:</b> fields are private and reached through getters/setters.
  * It is {@link Serializable} because it is stored in the HttpSession.
  */
 public abstract class User implements Serializable {
@@ -86,80 +86,135 @@ public abstract class User implements Serializable {
         return company + ", " + city;
     }
 
+    /** Returns the dashboard path. */
     public String getDashboardPath() {
         return getRole().getDashboardPath();
     }
 
     // ---------------------------------------------------------------- getters / setters
 
+    /** Returns the user id. */
     public long getUserId() {
         return userId;
     }
 
+    /**
+     * Sets the user id.
+     *
+     * @param userId the new user id
+     */
     public void setUserId(long userId) {
         this.userId = userId;
     }
 
+    /** Returns the username. */
     public String getUsername() {
         return username;
     }
 
+    /**
+     * Sets the username.
+     *
+     * @param username the new username
+     */
     public void setUsername(String username) {
         this.username = username;
     }
 
+    /** Returns the email. */
     public String getEmail() {
         return email;
     }
 
+    /**
+     * Sets the email.
+     *
+     * @param email the new email
+     */
     public void setEmail(String email) {
         this.email = email;
     }
 
+    /** Returns the password hash. */
     public String getPasswordHash() {
         return passwordHash;
     }
 
+    /**
+     * Sets the password hash.
+     *
+     * @param passwordHash the new password hash
+     */
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
     }
 
+    /** Returns the full name. */
     public String getFullName() {
         return fullName;
     }
 
+    /**
+     * Sets the full name.
+     *
+     * @param fullName the new full name
+     */
     public void setFullName(String fullName) {
         this.fullName = fullName;
     }
 
+    /** Returns the company. */
     public String getCompany() {
         return company;
     }
 
+    /**
+     * Sets the company.
+     *
+     * @param company the new company
+     */
     public void setCompany(String company) {
         this.company = company;
     }
 
+    /** Returns the city. */
     public String getCity() {
         return city;
     }
 
+    /**
+     * Sets the city.
+     *
+     * @param city the new city
+     */
     public void setCity(String city) {
         this.city = city;
     }
 
+    /** Returns the license no. */
     public String getLicenseNo() {
         return licenseNo;
     }
 
+    /**
+     * Sets the license no.
+     *
+     * @param licenseNo the new license no
+     */
     public void setLicenseNo(String licenseNo) {
         this.licenseNo = licenseNo;
     }
 
+    /** Returns the created at. */
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+    /**
+     * Sets the created at.
+     *
+     * @param createdAt the new created at
+     */
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }

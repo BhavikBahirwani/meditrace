@@ -82,6 +82,13 @@ public class ReportDAO extends AbstractDAO implements GenericDAO<Report, Long> {
                 + "WHERE b.manufacturer_id = ? AND r.status <> 'CLOSED'", manufacturerId);
     }
 
+    /**
+     * All customer reports about one pack code, newest first.
+     *
+     * @param packCode the pack code
+     * @return reports
+     * @throws DataAccessException on SQL errors
+     */
     public List<Report> findByPackCode(String packCode) throws DataAccessException {
         return queryList("SELECT " + COLUMNS + " FROM reports WHERE pack_code = ? ORDER BY created_at DESC",
                 MAPPER, packCode);

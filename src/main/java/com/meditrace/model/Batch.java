@@ -13,8 +13,8 @@ import java.util.List;
 /**
  * One production batch of a medicine (one row of {@code batches}), e.g.
  * B1023 - Paracetamol 500 mg, MRP ₹25.00.
- * <p>
- * Implements {@link Hashable}: its fingerprint covers the printed details AND every pack
+ *
+ * <p>Implements {@link Hashable}: its fingerprint covers the printed details AND every pack
  * code in the batch. The fingerprint is sealed into the REGISTER block, so if anyone later
  * edits the expiry date, MRP, or slips an extra pack code into the database, verification
  * reports the batch as <b>Tampered</b>.
@@ -59,10 +59,12 @@ public class Batch implements Hashable {
         return medicineName + " " + strength;
     }
 
+    /** Returns the mfg date text. */
     public String getMfgDateText() {
         return DateUtil.formatMonthYear(mfgDate);
     }
 
+    /** Returns the expiry date text. */
     public String getExpiryDateText() {
         return DateUtil.formatMonthYear(expiryDate);
     }
@@ -74,98 +76,170 @@ public class Batch implements Hashable {
 
     // ---------------------------------------------------------------- getters / setters
 
+    /** Returns the batch id. */
     public long getBatchId() {
         return batchId;
     }
 
+    /**
+     * Sets the batch id.
+     *
+     * @param batchId the new batch id
+     */
     public void setBatchId(long batchId) {
         this.batchId = batchId;
     }
 
+    /** Returns the batch no. */
     public String getBatchNo() {
         return batchNo;
     }
 
+    /**
+     * Sets the batch no.
+     *
+     * @param batchNo the new batch no
+     */
     public void setBatchNo(String batchNo) {
         this.batchNo = batchNo;
     }
 
+    /** Returns the medicine name. */
     public String getMedicineName() {
         return medicineName;
     }
 
+    /**
+     * Sets the medicine name.
+     *
+     * @param medicineName the new medicine name
+     */
     public void setMedicineName(String medicineName) {
         this.medicineName = medicineName;
     }
 
+    /** Returns the strength. */
     public String getStrength() {
         return strength;
     }
 
+    /**
+     * Sets the strength.
+     *
+     * @param strength the new strength
+     */
     public void setStrength(String strength) {
         this.strength = strength;
     }
 
+    /** Returns the dosage form. */
     public String getDosageForm() {
         return dosageForm;
     }
 
+    /**
+     * Sets the dosage form.
+     *
+     * @param dosageForm the new dosage form
+     */
     public void setDosageForm(String dosageForm) {
         this.dosageForm = dosageForm;
     }
 
+    /** Returns the manufacturer id. */
     public long getManufacturerId() {
         return manufacturerId;
     }
 
+    /**
+     * Sets the manufacturer id.
+     *
+     * @param manufacturerId the new manufacturer id
+     */
     public void setManufacturerId(long manufacturerId) {
         this.manufacturerId = manufacturerId;
     }
 
+    /** Returns the mfg date. */
     public LocalDate getMfgDate() {
         return mfgDate;
     }
 
+    /**
+     * Sets the mfg date.
+     *
+     * @param mfgDate the new mfg date
+     */
     public void setMfgDate(LocalDate mfgDate) {
         this.mfgDate = mfgDate;
     }
 
+    /** Returns the expiry date. */
     public LocalDate getExpiryDate() {
         return expiryDate;
     }
 
+    /**
+     * Sets the expiry date.
+     *
+     * @param expiryDate the new expiry date
+     */
     public void setExpiryDate(LocalDate expiryDate) {
         this.expiryDate = expiryDate;
     }
 
+    /** Returns the mrp. */
     public BigDecimal getMrp() {
         return mrp;
     }
 
+    /**
+     * Sets the mrp.
+     *
+     * @param mrp the new mrp
+     */
     public void setMrp(BigDecimal mrp) {
         this.mrp = mrp;
     }
 
+    /** Returns the pack count. */
     public int getPackCount() {
         return packCount;
     }
 
+    /**
+     * Sets the pack count.
+     *
+     * @param packCount the new pack count
+     */
     public void setPackCount(int packCount) {
         this.packCount = packCount;
     }
 
+    /** Returns the created at. */
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+    /**
+     * Sets the created at.
+     *
+     * @param createdAt the new created at
+     */
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
+    /** Returns the pack codes. */
     public List<String> getPackCodes() {
         return packCodes;
     }
 
+    /**
+     * Sets the pack codes.
+     *
+     * @param packCodes the new pack codes
+     */
     public void setPackCodes(List<String> packCodes) {
         this.packCodes = (packCodes == null) ? new ArrayList<>() : new ArrayList<>(packCodes);
     }

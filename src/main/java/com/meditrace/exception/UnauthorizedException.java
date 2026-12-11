@@ -8,6 +8,11 @@ public class UnauthorizedException extends MediTraceException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates the exception.
+     *
+     * @param message why the action is not allowed for this user
+     */
     public UnauthorizedException(String message) {
         super(message);
     }

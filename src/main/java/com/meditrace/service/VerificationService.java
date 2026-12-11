@@ -34,8 +34,8 @@ import java.util.logging.Logger;
 
 /**
  * Answers the customer's question: "Is this pack genuine?"
- * <p>
- * Decision order:
+ *
+ * <p>Decision order:
  * <ol>
  *   <li>Code unknown (or malformed) - <b>Not found</b>.</li>
  *   <li>Any record of the pack's batch fails its blockchain check - <b>Tampered</b>.
@@ -188,7 +188,8 @@ public class VerificationService {
             }
             int idx = tx.getBlockIndex();
             Block stored = blockDAO.findById(idx)
-                    .orElseThrow(() -> new TamperDetectedException("Block #" + idx + " is missing from the ledger.", idx));
+                    .orElseThrow(() -> new TamperDetectedException(
+                            "Block #" + idx + " is missing from the ledger.", idx));
             Optional<Block> trusted = blockchain.getBlock(idx);
             if (!stored.verify() || trusted.isEmpty() || !trusted.get().getHash().equals(stored.getHash())) {
                 throw new TamperDetectedException("Block #" + idx + " in the ledger was altered.", idx);
@@ -196,7 +197,8 @@ public class VerificationService {
             String sealedTxHash = JsonUtil.getString(stored.getDataJson(), "txHash");
             if (!tx.computeHash().equals(sealedTxHash)) {
                 throw new TamperDetectedException("The " + tx.getTxType().name().toLowerCase()
-                        + " record of " + tx.getTxTimeText() + " was changed after it was sealed in block #" + idx + ".", idx);
+                        + " record of " + tx.getTxTimeText() + " was changed after it was sealed in block #"
+                        + idx + ".", idx);
             }
             if (tx.getTxType() == TxType.REGISTER) {
                 String sealedBatchHash = JsonUtil.getString(stored.getDataJson(), "batchHash");

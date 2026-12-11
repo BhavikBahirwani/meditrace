@@ -9,8 +9,8 @@ import java.util.Locale;
 
 /**
  * Indian-style date formatting for the UI ("15 Oct 2026", "15 Oct 2026, 08:30 PM").
- * <p>
- * JSTL's {@code <fmt:formatDate>} only understands the old {@code java.util.Date}, so model
+ *
+ * <p>JSTL's {@code <fmt:formatDate>} only understands the old {@code java.util.Date}, so model
  * classes expose pre-formatted text through these helpers instead.
  */
 public final class DateUtil {
@@ -27,10 +27,22 @@ public final class DateUtil {
         // no instances
     }
 
+    /**
+     * Formats a date, e.g. "15 Oct 2026".
+     *
+     * @param date the date, may be null
+     * @return the text, or "" for null
+     */
     public static String formatDate(LocalDate date) {
         return date == null ? "" : DATE.format(date);
     }
 
+    /**
+     * Formats a date and time, e.g. "15 Oct 2026, 08:30 PM".
+     *
+     * @param dateTime the value, may be null
+     * @return the text, or "" for null
+     */
     public static String formatDateTime(LocalDateTime dateTime) {
         return dateTime == null ? "" : DATE_TIME.format(dateTime);
     }

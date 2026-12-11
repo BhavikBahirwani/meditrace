@@ -87,6 +87,13 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
 
     // ---------------------------------------------------------------- extra finders
 
+    /**
+     * Finds an account by its login name.
+     *
+     * @param username the login name
+     * @return the user (as its concrete subclass), or empty
+     * @throws DataAccessException on SQL errors
+     */
     public Optional<User> findByUsername(String username) throws DataAccessException {
         return queryOne("SELECT " + COLUMNS + " FROM users WHERE username = ?", MAPPER, username);
     }
@@ -102,10 +109,24 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
         return queryList("SELECT " + COLUMNS + " FROM users WHERE role = ? ORDER BY company, city", MAPPER, role);
     }
 
+    /**
+     * Checks whether a login name is taken.
+     *
+     * @param username the login name
+     * @return true if an account uses it
+     * @throws DataAccessException on SQL errors
+     */
     public boolean existsByUsername(String username) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM users WHERE username = ?", username) > 0;
     }
 
+    /**
+     * Checks whether an email address is already registered.
+     *
+     * @param email the address
+     * @return true if an account uses it
+     * @throws DataAccessException on SQL errors
+     */
     public boolean existsByEmail(String email) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM users WHERE email = ?", email) > 0;
     }

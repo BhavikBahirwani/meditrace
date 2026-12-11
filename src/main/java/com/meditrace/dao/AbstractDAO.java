@@ -18,8 +18,8 @@ import java.util.Optional;
  * Shared JDBC plumbing for every DAO (Template Method idea: the boring open / bind /
  * execute / map / close steps are written once here; each DAO only supplies SQL and a
  * {@link RowMapper}).
- * <p>
- * Rules followed everywhere:
+ *
+ * <p>Rules followed everywhere:
  * <ul>
  *   <li><b>Only {@link PreparedStatement}</b> with {@code ?} placeholders - user input is
  *       never concatenated into SQL, which prevents SQL injection;</li>

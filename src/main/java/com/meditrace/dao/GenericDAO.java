@@ -7,12 +7,12 @@ import java.util.Optional;
 
 /**
  * Generic Data Access Object contract, implemented once per table.
- * <p>
- * <b>Generics:</b> {@code T} is the entity type (e.g. {@code Batch}) and {@code ID} the
+ *
+ * <p><b>Generics:</b> {@code T} is the entity type (e.g. {@code Batch}) and {@code ID} the
  * primary-key type (e.g. {@code Long}, or {@code Integer} for blocks), so the compiler
  * stops anyone saving a {@code Pack} through the {@code UserDAO}.
- * <p>
- * {@code update} and {@code delete} are <b>default methods</b>: tables that are append-only
+ *
+ * <p>{@code update} and {@code delete} are <b>default methods</b>: tables that are append-only
  * by design (blocks, transactions, scans) simply do not override them, and calling them
  * throws {@link UnsupportedOperationException}.
  *

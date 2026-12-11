@@ -19,6 +19,17 @@ public class ActivityItem {
     private final LocalDateTime time;
     private final Integer blockIndex;
 
+    /**
+     * Creates an activity row.
+     *
+     * @param type        REGISTER or HANDOVER
+     * @param headline    text from the viewer's point of view
+     * @param batchNo     printed batch number
+     * @param productName medicine name and strength
+     * @param quantity    number of packs
+     * @param time        when it happened
+     * @param blockIndex  sealing block, or null while mining
+     */
     public ActivityItem(TxType type, String headline, String batchNo, String productName,
                         int quantity, LocalDateTime time, Integer blockIndex) {
         this.type = type;
@@ -30,26 +41,32 @@ public class ActivityItem {
         this.blockIndex = blockIndex;
     }
 
+    /** Returns the type. */
     public TxType getType() {
         return type;
     }
 
+    /** Returns the headline. */
     public String getHeadline() {
         return headline;
     }
 
+    /** Returns the batch no. */
     public String getBatchNo() {
         return batchNo;
     }
 
+    /** Returns the product name. */
     public String getProductName() {
         return productName;
     }
 
+    /** Returns the quantity. */
     public int getQuantity() {
         return quantity;
     }
 
+    /** Returns the time text. */
     public String getTimeText() {
         return DateUtil.formatDateTime(time);
     }
@@ -59,6 +76,7 @@ public class ActivityItem {
         return blockIndex;
     }
 
+    /** Returns whether sealed. */
     public boolean isSealed() {
         return blockIndex != null;
     }

@@ -5,8 +5,8 @@ import java.util.Optional;
 
 /**
  * The three kinds of supply-chain participant. Matches the {@code users.role} ENUM column.
- * <p>
- * An enum with fields and methods: each constant carries its display name, URL slug
+ *
+ * <p>An enum with fields and methods: each constant carries its display name, URL slug
  * (used for role-based URLs like {@code /manufacturer/dashboard}) and its UI area colour.
  */
 public enum Role {
@@ -25,6 +25,7 @@ public enum Role {
         this.areaColour = areaColour;
     }
 
+    /** Returns the display name. */
     public String getDisplayName() {
         return displayName;
     }
@@ -34,6 +35,7 @@ public enum Role {
         return slug;
     }
 
+    /** Returns the area colour. */
     public String getAreaColour() {
         return areaColour;
     }

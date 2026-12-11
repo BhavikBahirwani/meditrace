@@ -16,7 +16,7 @@ import com.meditrace.model.Batch;
 import com.meditrace.model.Transaction;
 import com.meditrace.model.TxType;
 import com.meditrace.model.User;
-import com.meditrace.util.DBConnection;
+import com.meditrace.util.ConnectionProvider;
 import com.meditrace.util.HashUtil;
 import com.meditrace.util.JsonUtil;
 
@@ -33,15 +33,39 @@ public class LedgerService implements LedgerGateway {
 
     private static final Logger LOG = Logger.getLogger(LedgerService.class.getName());
 
-    private final BlockDAO blockDAO = new BlockDAO();
-    private final TransactionDAO transactionDAO = new TransactionDAO();
-    private final BatchDAO batchDAO = new BatchDAO();
-    private final PackDAO packDAO = new PackDAO();
-    private final UserDAO userDAO = new UserDAO();
+    private final ConnectionProvider connections;
+    private final BlockDAO blockDAO;
+    private final TransactionDAO transactionDAO;
+    private final BatchDAO batchDAO;
+    private final PackDAO packDAO;
+    private final UserDAO userDAO;
+
+    /** Production constructor: the ledger lives in MySQL. */
+    public LedgerService() {
+        this(ConnectionProvider.mysql());
+    }
+
+    /**
+     * Creates the ledger on a specific database (H2 in the integration tests).
+     *
+     * @param connections source of JDBC connections for every DAO and for {@link #persist}
+     */
+    public LedgerService(ConnectionProvider connections) {
+        this.connections = connections;
+        this.blockDAO = new BlockDAO(connections);
+        this.transactionDAO = new TransactionDAO(connections);
+        this.batchDAO = new BatchDAO(connections);
+        this.packDAO = new PackDAO(connections);
+        this.userDAO = new UserDAO(connections);
+    }
 
     /**
      * Loads the chain from the {@code blocks} table, or - on first run - creates, mines and
      * saves the genesis block.
+     *
+     * @param difficulty proof-of-work difficulty (leading zeros)
+     * @return the chain, ready for the Miner
+     * @throws DataAccessException on database errors
      */
     public Blockchain loadOrCreateChain(int difficulty) throws DataAccessException {
         List<Block> stored = blockDAO.findAll();
@@ -61,7 +85,12 @@ public class LedgerService implements LedgerGateway {
         return chain;
     }
 
-    /** IDs of transactions that still need a block (e.g. rows inserted by seed.sql). */
+    /**
+     * IDs of transactions that still need a block (e.g. rows inserted by seed.sql).
+     *
+     * @return transaction ids, oldest first
+     * @throws DataAccessException on database errors
+     */
     public List<Long> findUnanchoredTransactionIds() throws DataAccessException {
         return transactionDAO.findUnanchoredIds();
     }
@@ -113,7 +142,7 @@ public class LedgerService implements LedgerGateway {
      */
     @Override
     public void persist(Block block, MiningTask task) throws MediTraceException {
-        try (Connection con = DBConnection.getInstance().getConnection()) {
+        try (Connection con = connections.getConnection()) {
             con.setAutoCommit(false);
             try {
                 blockDAO.insert(con, block);

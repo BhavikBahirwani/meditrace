@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * SHA-256 helper used for block hashes and record fingerprints.
- * <p>
- * Utility class: {@code final} with a private constructor, only static methods.
+ *
+ * <p>Utility class: {@code final} with a private constructor, only static methods.
  */
 public final class HashUtil {
 

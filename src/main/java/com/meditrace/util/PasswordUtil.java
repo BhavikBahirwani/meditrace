@@ -10,8 +10,8 @@ import java.util.Base64;
 
 /**
  * Password hashing with PBKDF2 (Password-Based Key Derivation Function 2), built into the JDK.
- * <p>
- * Stored format (one string in {@code users.password_hash}):
+ *
+ * <p>Stored format (one string in {@code users.password_hash}):
  * <pre>pbkdf2_sha512$210000$&lt;base64 salt&gt;$&lt;base64 hash&gt;</pre>
  * <ul>
  *   <li>a random 16-byte salt per user means two users with the same password get

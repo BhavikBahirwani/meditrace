@@ -14,7 +14,7 @@ import com.meditrace.model.Transaction;
 import com.meditrace.model.TxType;
 import com.meditrace.model.User;
 import com.meditrace.util.AppConstants;
-import com.meditrace.util.DBConnection;
+import com.meditrace.util.ConnectionProvider;
 import com.meditrace.util.DateUtil;
 import com.meditrace.util.PackCodeGenerator;
 
@@ -35,13 +35,37 @@ public class BatchService {
 
     private static final Logger LOG = Logger.getLogger(BatchService.class.getName());
 
-    private final BatchDAO batchDAO = new BatchDAO();
-    private final PackDAO packDAO = new PackDAO();
-    private final TransactionDAO transactionDAO = new TransactionDAO();
+    private final BatchDAO batchDAO;
+    private final PackDAO packDAO;
+    private final TransactionDAO transactionDAO;
+    private final ConnectionProvider connections;
     private final Miner miner;
 
+    /**
+     * Production constructor: DAOs and the JDBC transaction use MySQL.
+     *
+     * @param miner the background miner that seals the REGISTER record (may be null)
+     */
     public BatchService(Miner miner) {
+        this(miner, new BatchDAO(), new PackDAO(), new TransactionDAO(), ConnectionProvider.mysql());
+    }
+
+    /**
+     * Constructor with every collaborator supplied (unit tests pass Mockito mocks).
+     *
+     * @param miner          miner to queue the REGISTER transaction on (may be null)
+     * @param batchDAO       batches table
+     * @param packDAO        packs table
+     * @param transactionDAO transactions table
+     * @param connections    source of the connection used for the JDBC transaction
+     */
+    public BatchService(Miner miner, BatchDAO batchDAO, PackDAO packDAO, TransactionDAO transactionDAO,
+                        ConnectionProvider connections) {
         this.miner = miner;
+        this.batchDAO = batchDAO;
+        this.packDAO = packDAO;
+        this.transactionDAO = transactionDAO;
+        this.connections = connections;
     }
 
     /**
@@ -57,7 +81,11 @@ public class BatchService {
      * After the commit, the transaction is queued for the Miner, which seals it into a block
      * in the background.
      *
+     * @param user  the logged-in user (must be a manufacturer)
+     * @param batch the batch details from the form
+     * @return the saved batch with its generated pack codes
      * @throws UnauthorizedException if the user is not a manufacturer
+     * @throws MediTraceException    if a field is invalid, the batch number exists or the database fails
      */
     public Batch registerBatch(User user, Batch batch) throws MediTraceException {
         if (!user.canRegisterBatch()) {               // polymorphic permission check
@@ -82,7 +110,7 @@ public class BatchService {
         register.setTxTime(LocalDateTime.now(DateUtil.IST).truncatedTo(ChronoUnit.SECONDS));
         register.setRemarks("Batch registered at " + user.getCity() + " plant");
 
-        try (Connection con = DBConnection.getInstance().getConnection()) {
+        try (Connection con = connections.getConnection()) {
             con.setAutoCommit(false);                 // start the transaction
             try {
                 long batchId = batchDAO.insert(con, batch);
@@ -131,7 +159,8 @@ public class BatchService {
             throw new MediTraceException("MRP must be a positive amount in rupees with at most 2 decimals.");
         }
         if (b.getPackCount() < 1 || b.getPackCount() > AppConstants.MAX_PACKS_PER_BATCH) {
-            throw new MediTraceException("Number of packs must be between 1 and " + AppConstants.MAX_PACKS_PER_BATCH + ".");
+            throw new MediTraceException("Number of packs must be between 1 and "
+                    + AppConstants.MAX_PACKS_PER_BATCH + ".");
         }
     }
 
@@ -139,7 +168,14 @@ public class BatchService {
         return s == null || s.isBlank();
     }
 
-    /** Batch plus its pack codes, for the batch detail page. Only the owning manufacturer may see it. */
+    /**
+     * Batch plus its pack codes, for the batch detail page. Only the owning manufacturer may see it.
+     *
+     * @param user    the logged-in manufacturer
+     * @param batchNo the printed batch number
+     * @return the batch, or empty if it does not exist or belongs to someone else
+     * @throws DataAccessException on database errors
+     */
     public Optional<Batch> findOwnBatch(User user, String batchNo) throws DataAccessException {
         Optional<Batch> batch = batchDAO.findByBatchNo(batchNo);
         if (batch.isEmpty() || batch.get().getManufacturerId() != user.getUserId()) {

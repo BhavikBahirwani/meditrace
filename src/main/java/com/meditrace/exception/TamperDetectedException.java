@@ -12,11 +12,18 @@ public class TamperDetectedException extends MediTraceException {
     /** Index of the first block found to be invalid, or -1 if not tied to one block. */
     private final int blockIndex;
 
+    /**
+     * Creates the exception.
+     *
+     * @param message    which record no longer matches the blockchain
+     * @param blockIndex index of the affected block, or -1
+     */
     public TamperDetectedException(String message, int blockIndex) {
         super(message);
         this.blockIndex = blockIndex;
     }
 
+    /** Returns the block index. */
     public int getBlockIndex() {
         return blockIndex;
     }

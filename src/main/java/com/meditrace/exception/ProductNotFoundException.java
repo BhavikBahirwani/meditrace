@@ -9,11 +9,17 @@ public class ProductNotFoundException extends MediTraceException {
 
     private final String packCode;
 
+    /**
+     * Creates the exception.
+     *
+     * @param packCode the code that matched no pack
+     */
     public ProductNotFoundException(String packCode) {
         super("No medicine pack is registered with code " + packCode);
         this.packCode = packCode;
     }
 
+    /** Returns the pack code. */
     public String getPackCode() {
         return packCode;
     }

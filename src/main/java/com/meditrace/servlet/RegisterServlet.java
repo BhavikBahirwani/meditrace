@@ -25,7 +25,8 @@ public class RegisterServlet extends BaseServlet {
     private static final Logger LOG = Logger.getLogger(RegisterServlet.class.getName());
 
     /** Form fields echoed back to the page when validation fails (never the password). */
-    private static final String[] ECHO_FIELDS = {"username", "email", "fullName", "role", "company", "city", "licenseNo"};
+    private static final String[] ECHO_FIELDS =
+            {"username", "email", "fullName", "role", "company", "city", "licenseNo"};
 
     private transient AuthService authService;
 

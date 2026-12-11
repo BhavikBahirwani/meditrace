@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 
 /**
  * A deliberately tiny JSON helper for flat block payloads (no external library needed).
- * <p>
- * Key order is preserved ({@link LinkedHashMap}) so the same data always produces the
+ *
+ * <p>Key order is preserved ({@link LinkedHashMap}) so the same data always produces the
  * same JSON text - important, because the text is hashed into the block.
  * <pre>
  * String json = JsonUtil.object().put("type", "REGISTER").put("quantity", 12).toJson();
@@ -83,11 +83,23 @@ public final class JsonUtil {
 
         private final Map<String, Object> values = new LinkedHashMap<>();
 
+        /**
+         * Adds a key / value pair (strings are escaped, numbers and booleans written as-is).
+         *
+         * @param key   JSON key
+         * @param value value, may be null
+         * @return this builder
+         */
         public Builder put(String key, Object value) {
             values.put(key, value);
             return this;
         }
 
+        /**
+         * Serialises the pairs in insertion order (stable text, so the block hash is stable).
+         *
+         * @return compact JSON object text
+         */
         public String toJson() {
             StringBuilder sb = new StringBuilder("{");
             boolean first = true;

@@ -10,8 +10,8 @@ import java.util.logging.Logger;
 /**
  * Periodic integrity audit of the ledger, run on a {@link ScheduledExecutorService}
  * (every 2 minutes by default).
- * <p>
- * Each run re-reads every block from MySQL and checks it two ways:
+ *
+ * <p>Each run re-reads every block from MySQL and checks it two ways:
  * <ol>
  *   <li>{@link Blockchain#validate(List, int)} - hashes, links and proof-of-work;</li>
  *   <li>a comparison with the in-memory chain - catches someone who edits a block in the
@@ -31,6 +31,13 @@ public class ChainValidator implements Runnable {
     private volatile ValidationReport lastReport;
     private ScheduledExecutorService scheduler;
 
+    /**
+     * Creates a validator; call {@link #start()} to schedule it.
+     *
+     * @param blockchain      the trusted in-memory chain
+     * @param gateway         reads the stored blocks from the database
+     * @param intervalSeconds seconds between two full checks
+     */
     public ChainValidator(Blockchain blockchain, LedgerGateway gateway, long intervalSeconds) {
         this.blockchain = blockchain;
         this.gateway = gateway;

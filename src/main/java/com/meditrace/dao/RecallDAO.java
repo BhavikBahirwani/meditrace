@@ -71,11 +71,25 @@ public class RecallDAO extends AbstractDAO implements GenericDAO<Recall, Long> {
         return queryLong("SELECT COUNT(*) FROM recalls");
     }
 
+    /**
+     * The newest active recall of a batch.
+     *
+     * @param batchId the batch
+     * @return the recall, or empty if the batch is not recalled
+     * @throws DataAccessException on SQL errors
+     */
     public Optional<Recall> findActiveByBatch(long batchId) throws DataAccessException {
         return queryOne("SELECT " + COLUMNS + " FROM recalls WHERE batch_id = ? AND active "
                 + "ORDER BY recall_date DESC LIMIT 1", MAPPER, batchId);
     }
 
+    /**
+     * Counts a manufacturer's batches under an active recall.
+     *
+     * @param manufacturerId the manufacturer
+     * @return number of active recalls
+     * @throws DataAccessException on SQL errors
+     */
     public long countActiveForManufacturer(long manufacturerId) throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM recalls r JOIN batches b ON b.batch_id = r.batch_id "
                 + "WHERE b.manufacturer_id = ? AND r.active", manufacturerId);

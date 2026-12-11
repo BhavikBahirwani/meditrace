@@ -11,8 +11,8 @@ import java.util.Optional;
 
 /**
  * JDBC access to the {@code blocks} table - the persisted blockchain.
- * <p>
- * The table is <b>append-only</b>: {@code update} and {@code delete} are inherited from
+ *
+ * <p>The table is <b>append-only</b>: {@code update} and {@code delete} are inherited from
  * {@link GenericDAO}'s default methods and throw {@link UnsupportedOperationException}.
  * The primary key is the block index ({@code Integer}), showing the second type parameter
  * of {@code GenericDAO<T, ID>} in use.

@@ -15,8 +15,8 @@ import java.util.logging.Logger;
 
 /**
  * Public verification endpoint: {@code GET /verify?code=MT-B1023-7F3A9C}.
- * <p>
- * This is the URL a pack's QR code points to, so a phone camera opens the result page
+ *
+ * <p>This is the URL a pack's QR code points to, so a phone camera opens the result page
  * directly. No login is needed. Every lookup is logged in the {@code scans} table.
  */
 @WebServlet(name = "VerifyServlet", urlPatterns = "/verify")
@@ -36,7 +36,7 @@ public class VerifyServlet extends BaseServlet {
             return;
         }
         try {
-            VerificationService service = new VerificationService(blockchain());
+            VerificationService service = createService();
             VerificationResult result = service.verify(code, req.getRemoteAddr(), req.getHeader("User-Agent"));
             req.setAttribute("result", result);
             // Verification results must always be fresh.
@@ -47,5 +47,14 @@ public class VerifyServlet extends BaseServlet {
             showError(req, resp, 500, "Could not verify right now",
                     "The verification service could not reach its database. Please try again shortly.");
         }
+    }
+
+    /**
+     * Creates the service for one request. Tests override this to supply a mock.
+     *
+     * @return a VerificationService using the application's blockchain
+     */
+    protected VerificationService createService() {
+        return new VerificationService(blockchain());
     }
 }

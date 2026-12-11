@@ -10,14 +10,14 @@ import java.util.logging.Logger;
 
 /**
  * Background thread that turns supply-chain transactions into blocks.
- * <p>
- * <b>Producer-consumer pattern:</b> servlet threads (producers) call {@link #submit(MiningTask)}
+ *
+ * <p><b>Producer-consumer pattern:</b> servlet threads (producers) call {@link #submit(MiningTask)}
  * which only puts a task on a {@link BlockingQueue} and returns immediately, so the web
  * request is never slowed down by proof-of-work. This single Miner thread (consumer)
  * {@code take()}s tasks one at a time, mines a block, saves it, then appends it to the
  * shared {@link Blockchain} (whose {@code addBlock} is {@code synchronized}).
- * <p>
- * Having exactly one consumer guarantees blocks are created strictly one after another,
+ *
+ * <p>Having exactly one consumer guarantees blocks are created strictly one after another,
  * so two blocks can never claim the same index.
  */
 public class Miner implements Runnable {
@@ -32,6 +32,12 @@ public class Miner implements Runnable {
     private volatile boolean running;
     private Thread worker;
 
+    /**
+     * Creates a miner; call {@link #start()} to launch its thread.
+     *
+     * @param blockchain chain the mined blocks are appended to
+     * @param gateway    builds payloads and persists blocks
+     */
     public Miner(Blockchain blockchain, LedgerGateway gateway) {
         this.blockchain = blockchain;
         this.gateway = gateway;
@@ -105,14 +111,17 @@ public class Miner implements Runnable {
         }
     }
 
+    /** Returns the pending count. */
     public int getPendingCount() {
         return queue.size();
     }
 
+    /** Returns the blocks mined. */
     public long getBlocksMined() {
         return blocksMined.get();
     }
 
+    /** Returns whether running. */
     public boolean isRunning() {
         return running;
     }

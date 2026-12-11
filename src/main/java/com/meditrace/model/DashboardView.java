@@ -17,6 +17,17 @@ public class DashboardView {
     private final int chainLength;
     private final int pendingBlocks;
 
+    /**
+     * Creates the dashboard data.
+     *
+     * @param stats         stat tiles
+     * @param activity      recent transactions
+     * @param stock         stock lines
+     * @param recentScans   recent customer scans
+     * @param chainReport   latest validator report, or null
+     * @param chainLength   number of blocks
+     * @param pendingBlocks transactions waiting for the Miner
+     */
     public DashboardView(List<StatCard> stats, List<ActivityItem> activity, List<StockLine> stock,
                          List<Scan> recentScans, ValidationReport chainReport, int chainLength, int pendingBlocks) {
         this.stats = stats;
@@ -28,18 +39,22 @@ public class DashboardView {
         this.pendingBlocks = pendingBlocks;
     }
 
+    /** Returns the stats. */
     public List<StatCard> getStats() {
         return stats;
     }
 
+    /** Returns the activity. */
     public List<ActivityItem> getActivity() {
         return activity;
     }
 
+    /** Returns the stock. */
     public List<StockLine> getStock() {
         return stock;
     }
 
+    /** Returns the recent scans. */
     public List<Scan> getRecentScans() {
         return recentScans;
     }
@@ -49,6 +64,7 @@ public class DashboardView {
         return chainReport;
     }
 
+    /** Returns the chain length. */
     public int getChainLength() {
         return chainLength;
     }

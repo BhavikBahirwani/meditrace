@@ -26,9 +26,25 @@ public class LoginServlet extends BaseServlet {
 
     private transient AuthService authService;
 
+    /** Container constructor; the service is created in {@link #init()}. */
+    public LoginServlet() {
+        // created by Tomcat
+    }
+
+    /**
+     * Test constructor with a ready-made (usually mocked) service.
+     *
+     * @param authService the login rules to use
+     */
+    LoginServlet(AuthService authService) {
+        this.authService = authService;
+    }
+
     @Override
     public void init() {
-        authService = new AuthService();
+        if (authService == null) {
+            authService = new AuthService();
+        }
     }
 
     @Override
