@@ -524,7 +524,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
     gap: 12px;
     margin-top: 16px;
 }
-.label {
+.qr-label {
     margin: 0;
     padding: 12px;
     background: #fff;
@@ -533,10 +533,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
     text-align: center;
     break-inside: avoid;
 }
-.label .qr svg { width: 100%; max-width: 160px; height: auto; display: block; margin: 0 auto; }
-.label figcaption { display: flex; flex-direction: column; gap: 2px; font-size: .8125rem; margin-top: 6px; }
-.label figcaption strong { font-size: .9375rem; }
-.label .scan-hint { color: var(--ink-soft); }
+.qr-label .qr svg { width: 100%; max-width: 160px; height: auto; display: block; margin: 0 auto; }
+.qr-label figcaption { display: flex; flex-direction: column; gap: 2px; font-size: .8125rem; margin-top: 6px; }
+.qr-label figcaption strong { font-size: .9375rem; }
+.qr-label .scan-hint { color: var(--ink-soft); }
 
 @media print {
     @page { size: A4; margin: 10mm; }
@@ -544,9 +544,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
     body { background: #fff; }
     .container { max-width: none; padding: 0; }
     .label-grid { grid-template-columns: repeat(3, 1fr); gap: 6mm; margin: 0; }
-    .label { border: 1px dashed #999; border-radius: 0; padding: 4mm; }
-    .label .qr svg { max-width: 38mm; }
-    .label figcaption { font-size: 8pt; color: #000; }
+    .qr-label { border: 1px dashed #999; border-radius: 0; padding: 4mm; }
+    .qr-label .qr svg { max-width: 38mm; }
+    .qr-label figcaption { font-size: 8pt; color: #000; }
 }
 
 /* Error page */
