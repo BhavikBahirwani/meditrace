@@ -44,4 +44,14 @@ public enum VerificationStatus {
     public String getName() {
         return name();
     }
+
+    /**
+     * Whether a customer may file a "Report fake" complaint after seeing this result.
+     * Every result except Genuine is suspicious enough to report.
+     *
+     * @return true for Tampered, Possible fake and Not found
+     */
+    public boolean isReportable() {
+        return this != GENUINE;
+    }
 }

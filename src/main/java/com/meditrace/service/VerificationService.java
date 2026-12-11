@@ -276,8 +276,9 @@ public class VerificationService {
     private void logScan(VerificationResult result, String ip, String userAgent) {
         try {
             Long packId = result.getPack() == null ? null : result.getPack().getPackId();
-            scanDAO.save(new Scan(ValidationUtil.truncate(result.getPackCode(), 40), packId, result.getStatus(),
-                    ValidationUtil.truncate(ip, 45), ValidationUtil.truncate(userAgent, 255)));
+            Long scanId = scanDAO.save(new Scan(ValidationUtil.truncate(result.getPackCode(), 40), packId,
+                    result.getStatus(), ValidationUtil.truncate(ip, 45), ValidationUtil.truncate(userAgent, 255)));
+            result.setScanId(scanId);
         } catch (DataAccessException e) {
             LOG.log(Level.WARNING, "Could not log scan for " + result.getPackCode(), e);
         }

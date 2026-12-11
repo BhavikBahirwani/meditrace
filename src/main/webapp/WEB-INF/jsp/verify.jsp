@@ -103,7 +103,8 @@
                 <h2>What now?</h2>
                 <ul>
                     <li>Check the code was typed exactly as printed, e.g. <span class="mono">MT-B1023-7F3A9C</span>.</li>
-                    <li>If it is correct, this pack is not registered with MediTrace. Do not use it before asking your pharmacist.</li>
+                    <li>If it is correct, this pack is not registered with MediTrace. Do not use it before asking your pharmacist,
+                        and please report it below.</li>
                 </ul>
             </section>
         </c:otherwise>
@@ -115,12 +116,19 @@
             <ul style="margin:0;padding-left:20px">
                 <li>Do not take this medicine until it has been checked.</li>
                 <li>Keep the pack and your bill.</li>
-                <li>Show this page to the pharmacist, or report it to your State Drug Controller.</li>
+                <li>Report it with the form below, and show this page to the pharmacist or your State Drug Controller.</li>
             </ul>
         </section>
     </c:if>
 
-    <%-- 5. Check another --%>
+    <%-- 5. Report fake (suspicious results only; tied to the scan just logged) --%>
+    <c:if test="${result.reportable}">
+        <c:set var="rfScanId" value="${result.scanId}"/>
+        <c:set var="rfPackCode" value="${result.packCode}"/>
+        <%@ include file="/WEB-INF/jsp/fragments/report-form.jspf" %>
+    </c:if>
+
+    <%-- 6. Check another --%>
     <section class="card">
         <h2>Check another pack</h2>
         <form class="verify-form" method="get" action="${ctx}/verify" role="search" style="max-width:none">

@@ -75,11 +75,73 @@ public class ReportDAO extends AbstractDAO implements GenericDAO<Report, Long> {
         return queryLong("SELECT COUNT(*) FROM reports");
     }
 
-    /** Open + investigating reports about packs from this manufacturer's batches. */
+    /**
+     * Joins a report to the batch its code claims to come from. Pack codes are printed as
+     * {@code MT-<batch no>-<6 hex>}, so the prefix identifies the batch even when the code itself
+     * is a forgery that matches no pack (a "Not found" report). Batch numbers are alphanumeric,
+     * so they can never contain the LIKE wildcards % or _.
+     */
+    private static final String JOIN_CLAIMED_BATCH =
+            " FROM reports r JOIN batches b ON r.pack_code LIKE CONCAT('MT-', b.batch_no, '-%') ";
+
+    private static final String R_COLUMNS = "r.report_id, r.pack_code, r.scan_id, r.reporter_name, "
+            + "r.reporter_phone, r.city, r.description, r.status, r.created_at";
+
+    private static final RowMapper<Report> MANUFACTURER_MAPPER = rs -> {
+        Report r = MAPPER.map(rs);
+        r.setBatchNo(rs.getString("batch_no"));
+        r.setProductName(rs.getString("medicine_name") + " " + rs.getString("strength"));
+        return r;
+    };
+
+    /**
+     * Counts OPEN and INVESTIGATING reports about codes that claim one of this manufacturer's batches.
+     *
+     * @param manufacturerId the manufacturer's user id
+     * @return number of reports that still need attention
+     * @throws DataAccessException on SQL errors
+     */
     public long countOpenForManufacturer(long manufacturerId) throws DataAccessException {
-        return queryLong("SELECT COUNT(*) FROM reports r JOIN packs p ON p.pack_code = r.pack_code "
-                + "JOIN batches b ON b.batch_id = p.batch_id "
+        return queryLong("SELECT COUNT(*)" + JOIN_CLAIMED_BATCH
                 + "WHERE b.manufacturer_id = ? AND r.status <> 'CLOSED'", manufacturerId);
+    }
+
+    /**
+     * Lists OPEN and INVESTIGATING reports about this manufacturer's batches, newest first.
+     *
+     * @param manufacturerId the manufacturer's user id
+     * @param limit          maximum rows
+     * @return reports with batch number and medicine filled in
+     * @throws DataAccessException on SQL errors
+     */
+    public List<Report> findOpenForManufacturer(long manufacturerId, int limit) throws DataAccessException {
+        return queryList("SELECT " + R_COLUMNS + ", b.batch_no, b.medicine_name, b.strength" + JOIN_CLAIMED_BATCH
+                + "WHERE b.manufacturer_id = ? AND r.status <> 'CLOSED' "
+                + "ORDER BY r.created_at DESC, r.report_id DESC LIMIT ?", MANUFACTURER_MAPPER, manufacturerId, limit);
+    }
+
+    /**
+     * Loads one report only if it is about one of this manufacturer's batches (ownership check).
+     *
+     * @param reportId       the report
+     * @param manufacturerId the manufacturer's user id
+     * @return the report, or empty if it does not exist or belongs to another manufacturer
+     * @throws DataAccessException on SQL errors
+     */
+    public Optional<Report> findForManufacturer(long reportId, long manufacturerId) throws DataAccessException {
+        return queryOne("SELECT " + R_COLUMNS + ", b.batch_no, b.medicine_name, b.strength" + JOIN_CLAIMED_BATCH
+                + "WHERE r.report_id = ? AND b.manufacturer_id = ?", MANUFACTURER_MAPPER, reportId, manufacturerId);
+    }
+
+    /**
+     * Counts reports already filed for one scan (a scan may be reported only once).
+     *
+     * @param scanId the scan
+     * @return number of reports linked to it
+     * @throws DataAccessException on SQL errors
+     */
+    public long countByScan(long scanId) throws DataAccessException {
+        return queryLong("SELECT COUNT(*) FROM reports WHERE scan_id = ?", scanId);
     }
 
     /**

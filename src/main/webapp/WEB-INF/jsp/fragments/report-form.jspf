@@ -1,0 +1,44 @@
+<%--
+    "Report fake" form. Used on the verify page (suspicious results only) and on report.jsp
+    (shown again with the customer's input after a validation error).
+    Needs page variables rfScanId and rfPackCode; echoes ${param.*} after an error.
+--%>
+<section class="card report-card" id="report">
+    <h2>Report this pack</h2>
+    <p class="muted small">Tell the manufacturer and MediTrace what you saw. Your name and phone are optional
+        and are only used to contact you about this report.</p>
+    <c:if test="${not empty error}">
+        <div class="alert alert-error" role="alert"><p><c:out value="${error}"/></p></div>
+    </c:if>
+    <form method="post" action="${ctx}/report">
+        <input type="hidden" name="scanId" value="${rfScanId}">
+        <input type="hidden" name="packCode" value="${fn:escapeXml(rfPackCode)}">
+        <div class="field">
+            <label for="description">What looked wrong?</label>
+            <textarea id="description" name="description" required minlength="10" maxlength="1000"
+                      placeholder="e.g. The seal was broken and the print on the strip is blurred."><c:out value="${param.description}"/></textarea>
+        </div>
+        <div class="grid-2">
+            <div class="field">
+                <label for="city">City where you bought it</label>
+                <input id="city" name="city" type="text" maxlength="60" autocomplete="address-level2"
+                       value="${fn:escapeXml(param.city)}" placeholder="Pune">
+            </div>
+            <div class="field">
+                <label for="rname">Your name <span class="muted">(optional)</span></label>
+                <input id="rname" name="name" type="text" maxlength="100" autocomplete="name"
+                       value="${fn:escapeXml(param.name)}">
+            </div>
+            <div class="field">
+                <label for="phone">Mobile <span class="muted">(optional)</span></label>
+                <input id="phone" name="phone" type="tel" maxlength="16" autocomplete="tel" inputmode="tel"
+                       value="${fn:escapeXml(param.phone)}" placeholder="98765 43210">
+            </div>
+        </div>
+        <div class="hp-field" aria-hidden="true">
+            <label for="website">Leave this empty</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Send report</button>
+    </form>
+</section>

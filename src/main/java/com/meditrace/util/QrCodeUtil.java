@@ -55,7 +55,7 @@ public final class QrCodeUtil {
      *
      * @param text  the content to encode
      * @param title accessible label (e.g. the pack code), XML-escaped here
-     * @return {@code <svg ...>...</svg>} markup
+     * @return SVG markup: one {@code svg} element with a single path
      */
     public static String toSvg(String text, String title) {
         BitMatrix m = encode(text);

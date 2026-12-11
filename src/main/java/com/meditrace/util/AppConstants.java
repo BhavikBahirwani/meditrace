@@ -23,6 +23,8 @@ public final class AppConstants {
     public static final String FLASH_ERROR = "error";
     /** Flash style for neutral information (purple). */
     public static final String FLASH_INFO = "info";
+    /** The {@link com.meditrace.model.Report} just filed, shown once on the thank-you page. */
+    public static final String SESSION_REPORT_THANKS = "reportThanks";
 
     // ---- ServletContext attributes (application-wide singletons created by the listener)
     public static final String CTX_BLOCKCHAIN = "meditrace.blockchain";
