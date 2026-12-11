@@ -34,7 +34,8 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
     }
 
     private static final String COLUMNS =
-            "user_id, username, email, password_hash, full_name, role, company, city, license_no, created_at";
+            "user_id, username, email, password_hash, full_name, role, company, city, license_no, created_at, "
+                    + "public_key, private_key_enc";
 
     /** Maps one row to a User subclass chosen by the role column. */
     private static final RowMapper<User> MAPPER = rs -> {
@@ -48,6 +49,8 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
         u.setCity(rs.getString("city"));
         u.setLicenseNo(rs.getString("license_no"));
         u.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
+        u.setPublicKey(rs.getString("public_key"));
+        u.setPrivateKeyEnc(rs.getString("private_key_enc"));
         return u;
     };
 
@@ -64,10 +67,10 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
     @Override
     public Long save(User u) throws DataAccessException {
         long id = insertAndGetKey(
-                "INSERT INTO users (username, email, password_hash, full_name, role, company, city, license_no) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO users (username, email, password_hash, full_name, role, company, city, license_no, "
+                        + "public_key, private_key_enc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 u.getUsername(), u.getEmail(), u.getPasswordHash(), u.getFullName(),
-                u.getRole(), u.getCompany(), u.getCity(), u.getLicenseNo());
+                u.getRole(), u.getCompany(), u.getCity(), u.getLicenseNo(), u.getPublicKey(), u.getPrivateKeyEnc());
         u.setUserId(id);
         return id;
     }
@@ -83,6 +86,20 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
     @Override
     public long count() throws DataAccessException {
         return queryLong("SELECT COUNT(*) FROM users");
+    }
+
+    /**
+     * Stores a key pair for an account that has none yet (accounts created before signatures
+     * get theirs at their next login). Never replaces an existing key, because older blocks
+     * were signed with it.
+     *
+     * @param u the user, with public key and encrypted private key set
+     * @return true if the keys were stored
+     * @throws DataAccessException on SQL errors
+     */
+    public boolean saveKeysIfMissing(User u) throws DataAccessException {
+        return executeUpdate("UPDATE users SET public_key = ?, private_key_enc = ? "
+                + "WHERE user_id = ? AND public_key IS NULL", u.getPublicKey(), u.getPrivateKeyEnc(), u.getUserId()) == 1;
     }
 
     // ---------------------------------------------------------------- extra finders

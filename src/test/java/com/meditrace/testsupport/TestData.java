@@ -4,8 +4,10 @@ import com.meditrace.model.Batch;
 import com.meditrace.model.Role;
 import com.meditrace.model.User;
 import com.meditrace.model.UserFactory;
+import com.meditrace.util.SignatureUtil;
 
 import java.math.BigDecimal;
+import java.security.KeyPair;
 import java.time.LocalDate;
 
 /**
@@ -16,6 +18,15 @@ public final class TestData {
     private TestData() {
         // no instances
     }
+
+    /** One RSA key pair shared by all test users (key generation is slow). */
+    public static final KeyPair KEYS = SignatureUtil.generateKeyPair();
+    /** {@link #KEYS}' public key as stored in users.public_key. */
+    public static final String PUBLIC_KEY = SignatureUtil.encodePublicKey(KEYS.getPublic());
+    /** Password that unlocks {@link #PRIVATE_KEY_ENC}. */
+    public static final String KEY_PASSWORD = "demo1234";
+    /** {@link #KEYS}' private key encrypted with {@link #KEY_PASSWORD}. */
+    public static final String PRIVATE_KEY_ENC = SignatureUtil.encryptPrivateKey(KEYS.getPrivate(), KEY_PASSWORD);
 
     /**
      * A user of the given role with an id and the usual profile fields filled in.
@@ -31,6 +42,10 @@ public final class TestData {
         u.setUsername(username);
         u.setEmail(username + "@example.in");
         u.setPasswordHash("unused");
+        // Every test user can sign records (one shared key pair keeps the tests fast).
+        u.setPublicKey(PUBLIC_KEY);
+        u.setPrivateKeyEnc(PRIVATE_KEY_ENC);
+        u.setSigningKey(KEYS.getPrivate());
         u.setFullName("Test " + username);
         u.setCompany(switch (role) {
             case MANUFACTURER -> "XYZ Pharma Pvt. Ltd.";

@@ -23,8 +23,10 @@ import com.meditrace.model.VerificationResult;
 import com.meditrace.model.VerificationStatus;
 import com.meditrace.util.HashUtil;
 import com.meditrace.util.JsonUtil;
+import com.meditrace.util.SignatureUtil;
 import com.meditrace.util.ValidationUtil;
 
+import java.security.PublicKey;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,16 +139,18 @@ public class VerificationService {
         recallDAO.findActiveByBatch(batch.getBatchId()).ifPresent(result::setRecall);
         result.setPreviousScans(scanDAO.countByPackCode(code));
 
-        // ---- 1. integrity: do the DB rows still match what the blockchain sealed?
+        // ---- 1. integrity: do the DB rows still match what the blockchain sealed,
+        //         and was every signed record really signed by the participant named in it?
+        Map<Long, User> signers = Map.of();
         try {
-            checkIntegrity(batch, history, packsByTx);
+            signers = checkIntegrity(batch, history, packsByTx, users);
         } catch (TamperDetectedException e) {
             result.setStatus(VerificationStatus.TAMPERED);
             result.setDetail(e.getMessage());
         }
 
         // ---- 2. journey timeline (built for every status, so the customer sees the facts)
-        buildJourney(result, pack, history, packsByTx, users);
+        buildJourney(result, pack, history, packsByTx, users, signers);
 
         // ---- 3. copied QR?
         if (result.getStatus() == VerificationStatus.GENUINE && pack.isSold()) {
@@ -167,17 +171,24 @@ public class VerificationService {
      *   <li>for the REGISTER block, the batch fingerprint (details + all pack codes) must equal
      *       the sealed {@code batchHash};</li>
      *   <li>for a HANDOVER block that sealed a pack list, the codes now linked to the handover
-     *       must still produce the sealed {@code packsHash}.</li>
+     *       must still produce the sealed {@code packsHash};</li>
+     *   <li>for a signed block, the acting user's public key must still be the one sealed
+     *       ({@code signerKey}) and the RSA {@code signature} must verify over the sealed
+     *       fingerprints. Even someone who rewrites the database AND re-mines every block cannot
+     *       forge this without the user's private key.</li>
      * </ol>
      *
      * @param batch     the batch, with its pack codes loaded
      * @param history   the batch's transactions in time order
      * @param packsByTx pack codes carried by each handover (absent for batch-level handovers)
+     * @param users     per-request user cache
+     * @return the verified signer of each signed transaction, by transaction id
      * @throws TamperDetectedException describing the first mismatch
      * @throws DataAccessException     on database errors
      */
-    void checkIntegrity(Batch batch, List<Transaction> history, Map<Long, List<String>> packsByTx)
-            throws TamperDetectedException, DataAccessException {
+    Map<Long, User> checkIntegrity(Batch batch, List<Transaction> history, Map<Long, List<String>> packsByTx,
+                                   Map<Long, User> users) throws TamperDetectedException, DataAccessException {
+        Map<Long, User> signers = new HashMap<>();
         boolean hasRegister = false;
         for (Transaction tx : history) {
             if (tx.getTxType() == TxType.REGISTER) {
@@ -214,10 +225,40 @@ public class VerificationService {
                             + " was changed after it was sealed in block #" + idx + ".", idx);
                 }
             }
+            String signature = JsonUtil.getString(stored.getDataJson(), "signature");
+            if (signature != null) {
+                signers.put(tx.getTxId(), checkSignature(tx, stored, sealedTxHash, signature, users));
+            }
         }
         if (!hasRegister) {
             throw new TamperDetectedException("Batch " + batch.getBatchNo() + " has no registration record.", -1);
         }
+        return signers;
+    }
+
+    /**
+     * Checks the acting user's RSA signature sealed in a block.
+     *
+     * @return the verified signer
+     * @throws TamperDetectedException if the key was swapped or the signature does not verify
+     */
+    private User checkSignature(Transaction tx, Block block, String sealedTxHash, String signature,
+                                Map<Long, User> users) throws TamperDetectedException, DataAccessException {
+        int idx = block.getIndex();
+        String data = block.getDataJson();
+        String contentHash = JsonUtil.getString(data, tx.getTxType() == TxType.REGISTER ? "batchHash" : "packsHash");
+        User signer = lookupUser(users, tx.getFromUserId());
+        if (signer == null || signer.getPublicKey() == null
+                || !signer.getKeyFingerprint().equals(JsonUtil.getString(data, "signerKey"))) {
+            throw new TamperDetectedException("The public key of the participant who signed block #" + idx
+                    + " was replaced, so the signature cannot be trusted.", idx);
+        }
+        PublicKey key = SignatureUtil.decodePublicKey(signer.getPublicKey());
+        if (!SignatureUtil.verify(key, SignatureUtil.message(sealedTxHash, contentHash), signature)) {
+            throw new TamperDetectedException("The digital signature of " + signer.getCompany() + " in block #"
+                    + idx + " is not valid.", idx);
+        }
+        return signer;
     }
 
     /**
@@ -226,7 +267,8 @@ public class VerificationService {
      * its own route (e.g. one Paracetamol strip went to Ghaziabad, another to Noida).
      */
     private void buildJourney(VerificationResult result, Pack pack, List<Transaction> history,
-                              Map<Long, List<String>> packsByTx, Map<Long, User> users) throws DataAccessException {
+                              Map<Long, List<String>> packsByTx, Map<Long, User> users,
+                              Map<Long, User> signers) throws DataAccessException {
         for (Transaction tx : history) {
             List<String> carried = packsByTx.get(tx.getTxId());
             if (carried != null && !carried.contains(pack.getPackCode())) {
@@ -247,7 +289,7 @@ public class VerificationService {
             } else {
                 label = actor.getJourneyLabel();                                    // dynamic dispatch
             }
-            result.addStep(new JourneyStep(
+            JourneyStep step = new JourneyStep(
                     label,
                     actor == null ? "-" : actor.getCompany(),
                     actor == null ? "" : actor.getCity(),
@@ -255,7 +297,12 @@ public class VerificationService {
                     actor == null ? "unknown" : actor.getRole().getSlug(),
                     tx.getBlockIndex(),
                     hash,
-                    tx.isAnchored() && result.getStatus() != VerificationStatus.TAMPERED));
+                    tx.isAnchored() && result.getStatus() != VerificationStatus.TAMPERED);
+            User signer = signers.get(tx.getTxId());
+            if (signer != null) {
+                step.setSignedBy(signer.getCompany());
+            }
+            result.addStep(step);
         }
         if (pack.isSold()) {
             result.addStep(new JourneyStep("Sold to a customer", "Retail sale", pack.getSoldCity(),

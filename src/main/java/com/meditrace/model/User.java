@@ -1,6 +1,9 @@
 package com.meditrace.model;
 
+import com.meditrace.util.SignatureUtil;
+
 import java.io.Serializable;
+import java.security.PrivateKey;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Optional;
@@ -34,6 +37,12 @@ public abstract class User implements Serializable {
     private String city;
     private String licenseNo;
     private LocalDateTime createdAt;
+    /** RSA public key (Base64 X.509); anyone may use it to check this user's signatures. */
+    private String publicKey;
+    /** RSA private key encrypted with the user's password; never kept in the session. */
+    private transient String privateKeyEnc;
+    /** The unlocked private key, in memory only while the user is signed in. */
+    private transient PrivateKey signingKey;
 
     // ---------------------------------------------------------------- abstract behaviour
 
@@ -242,5 +251,54 @@ public abstract class User implements Serializable {
     @Override
     public String toString() {
         return getRole().getDisplayName() + "{" + username + ", " + getDisplayName() + "}";
+    }
+
+    // ---------------------------------------------------------------- digital signature keys
+
+    /** Returns the Base64 RSA public key, or null for an account created before signatures. */
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Sets the public key.
+     *
+     * @param publicKey Base64 X.509 RSA public key
+     */
+    public void setPublicKey(String publicKey) {
+        this.publicKey = publicKey;
+    }
+
+    /** Returns the password-encrypted private key as stored in the database. */
+    public String getPrivateKeyEnc() {
+        return privateKeyEnc;
+    }
+
+    /**
+     * Sets the encrypted private key.
+     *
+     * @param privateKeyEnc value of {@code users.private_key_enc}
+     */
+    public void setPrivateKeyEnc(String privateKeyEnc) {
+        this.privateKeyEnc = privateKeyEnc;
+    }
+
+    /** Returns the unlocked private key, or null if it is not unlocked in this session. */
+    public PrivateKey getSigningKey() {
+        return signingKey;
+    }
+
+    /**
+     * Sets the unlocked private key (done at login).
+     *
+     * @param signingKey the decrypted private key
+     */
+    public void setSigningKey(PrivateKey signingKey) {
+        this.signingKey = signingKey;
+    }
+
+    /** Short fingerprint of the public key (shown on the dashboard), or null if there is none. */
+    public String getKeyFingerprint() {
+        return SignatureUtil.fingerprint(publicKey);
     }
 }

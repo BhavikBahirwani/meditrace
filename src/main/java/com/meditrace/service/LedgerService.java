@@ -19,6 +19,7 @@ import com.meditrace.model.User;
 import com.meditrace.util.ConnectionProvider;
 import com.meditrace.util.HashUtil;
 import com.meditrace.util.JsonUtil;
+import com.meditrace.util.SignatureUtil;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -133,6 +134,12 @@ public class LedgerService implements LedgerGateway {
                 json.put("packsHash", HashUtil.fingerprintCodes(codes));
             }
         }
+        if (tx.getSignature() != null) {
+            // The acting user's RSA signature, plus a fingerprint of the public key it was made
+            // with: replacing the key in the users table later is then detectable too.
+            json.put("signature", tx.getSignature())
+                    .put("signerKey", SignatureUtil.fingerprint(from.getPublicKey()));
+        }
         return json.toJson();
     }
 
@@ -145,6 +152,8 @@ public class LedgerService implements LedgerGateway {
         try (Connection con = connections.getConnection()) {
             con.setAutoCommit(false);
             try {
+                // Convenience copy of the sealed signature in its own column (the hashed copy is in data_json).
+                block.setSignature(JsonUtil.getString(block.getDataJson(), "signature"));
                 blockDAO.insert(con, block);
                 if (!transactionDAO.linkToBlock(con, task.txId(), block.getIndex())) {
                     throw new DataAccessException("Transaction " + task.txId() + " is already sealed");

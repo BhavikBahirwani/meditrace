@@ -92,6 +92,7 @@ public class BatchService {
             throw new UnauthorizedException("Only manufacturers can register batches.");
         }
         validate(batch);
+        RecordSigner.requireKey(user);                // must be able to sign before writing anything
         if (batchDAO.existsByBatchNo(batch.getBatchNo())) {
             throw new MediTraceException("Batch number " + batch.getBatchNo() + " already exists.");
         }
@@ -120,8 +121,13 @@ public class BatchService {
                 packDAO.insertAll(con, packs);
                 register.setBatchId(batchId);
                 transactionDAO.insert(con, register);
-                con.commit();                         // all three inserts become permanent together
-            } catch (DataAccessException | RuntimeException e) {
+                // The manufacturer signs the record together with the batch fingerprint
+                // (details + every pack code), the same value the block will seal.
+                batch.setPackCodes(packs.stream().map(Pack::getPackCode).toList());
+                register.setSignature(RecordSigner.sign(user, register, batch.computeHash()));
+                transactionDAO.saveSignature(con, register.getTxId(), register.getSignature());
+                con.commit();                         // all inserts become permanent together
+            } catch (MediTraceException | RuntimeException e) {
                 con.rollback();                       // undo everything done on this connection
                 LOG.warning("Batch " + batch.getBatchNo() + " rolled back: " + e.getMessage());
                 throw e;
@@ -135,7 +141,6 @@ public class BatchService {
         if (miner != null) {
             miner.submit(MiningTask.of(register.getTxId()));   // producer side of the queue
         }
-        batch.setPackCodes(packs.stream().map(Pack::getPackCode).toList());
         LOG.info("Registered " + batch + " (tx " + register.getTxId() + ")");
         return batch;
     }

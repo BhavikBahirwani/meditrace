@@ -38,7 +38,8 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
     }
 
     private static final String COLUMNS =
-            "tx_id, batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, block_index, remarks, received_at";
+            "tx_id, batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, block_index, remarks, received_at, "
+                    + "signature";
 
     private static final String INSERT_SQL = "INSERT INTO transactions "
             + "(batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, remarks) VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -55,6 +56,7 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
         t.setBlockIndex(getNullableInt(rs, "block_index"));
         t.setRemarks(rs.getString("remarks"));
         t.setReceivedAt(rs.getObject("received_at", LocalDateTime.class));
+        t.setSignature(rs.getString("signature"));
         return t;
     };
 
@@ -91,6 +93,20 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
     }
 
     // ---------------------------------------------------------------- ledger support
+
+    /**
+     * Stores the acting user's digital signature for a record just inserted on this connection.
+     *
+     * @param con       the connection of the open JDBC transaction
+     * @param txId      the record
+     * @param signature Base64 RSA signature
+     * @throws DataAccessException if the row does not exist or on SQL errors
+     */
+    public void saveSignature(Connection con, long txId, String signature) throws DataAccessException {
+        if (executeUpdate(con, "UPDATE transactions SET signature = ? WHERE tx_id = ?", signature, txId) != 1) {
+            throw new DataAccessException("Transaction " + txId + " not found for signing");
+        }
+    }
 
     /** Records which block sealed the transaction. Only allowed once (block_index IS NULL guard). */
     public boolean linkToBlock(Connection con, long txId, int blockIndex) throws DataAccessException {

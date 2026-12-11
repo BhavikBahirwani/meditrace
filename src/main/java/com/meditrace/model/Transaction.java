@@ -26,6 +26,7 @@ public class Transaction implements Hashable {
     private Integer blockIndex;       // null until mined
     private String remarks;
     private LocalDateTime receivedAt; // HANDOVER only: when the receiver confirmed; not part of the hash
+    private String signature;         // RSA signature of the acting user (Base64); sealed in the block
 
     /** {@inheritDoc} Fingerprint of the fields that must never change after sealing. */
     @Override
@@ -209,5 +210,19 @@ public class Transaction implements Hashable {
     @Override
     public String toString() {
         return "Transaction{" + txId + ", " + txType + ", batch=" + batchId + ", block=" + blockIndex + "}";
+    }
+
+    /** Returns the acting user's Base64 RSA signature, or null for records made before signatures. */
+    public String getSignature() {
+        return signature;
+    }
+
+    /**
+     * Sets the signature.
+     *
+     * @param signature Base64 RSA signature
+     */
+    public void setSignature(String signature) {
+        this.signature = signature;
     }
 }

@@ -7,6 +7,7 @@ import com.meditrace.model.Role;
 import com.meditrace.model.User;
 import com.meditrace.testsupport.TestData;
 import com.meditrace.util.PasswordUtil;
+import com.meditrace.util.SignatureUtil;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +25,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -126,6 +129,11 @@ class AuthServiceTest {
         assertEquals("UP-NOI-1", u.getLicenseNo());
         assertNotEquals("s3cret-pass", u.getPasswordHash());
         assertTrue(PasswordUtil.verify("s3cret-pass", u.getPasswordHash()));
+        // a fresh RSA key pair: public key stored, private key stored only encrypted with the password
+        assertNotNull(saved.getValue().getPublicKey());
+        assertNotNull(SignatureUtil.decodePublicKey(u.getPublicKey()));
+        assertEquals(u.getSigningKey(), SignatureUtil.decryptPrivateKey(u.getPrivateKeyEnc(), "s3cret-pass"));
+        assertNull(SignatureUtil.decryptPrivateKey(u.getPrivateKeyEnc(), "wrong-pass"));
     }
 
     @Test
@@ -155,5 +163,48 @@ class AuthServiceTest {
         AuthenticationException e = assertThrows(AuthenticationException.class,
                 () -> service.register(username, email, password, confirm, name, role, company, city, null));
         assertTrue(e.getMessage().contains(messagePart), e.getMessage());
+    }
+
+    // ------------------------------------------------------------------ signing keys
+
+    @Test
+    @DisplayName("login unlocks the stored private key with the password")
+    void loginUnlocksSigningKey() throws Exception {
+        String name = uniqueName();
+        User stored = account(name);
+        stored.setSigningKey(null);                       // as loaded from the database
+        User u = service.login(name, TestData.KEY_PASSWORD);
+        assertEquals(TestData.KEYS.getPrivate(), u.getSigningKey());
+        verify(userDAO, never()).saveKeysIfMissing(any());
+    }
+
+    @Test
+    @DisplayName("an account from before signatures gets a key pair at its next login")
+    void legacyAccountGetsKeys() throws Exception {
+        String name = uniqueName();
+        User stored = account(name);
+        stored.setPublicKey(null);
+        stored.setPrivateKeyEnc(null);
+        stored.setSigningKey(null);
+        when(userDAO.saveKeysIfMissing(stored)).thenReturn(true);
+
+        User u = service.login(name, "demo1234");
+
+        assertNotNull(u.getPublicKey());
+        assertNotNull(u.getSigningKey());
+        assertEquals(u.getSigningKey(), SignatureUtil.decryptPrivateKey(u.getPrivateKeyEnc(), "demo1234"));
+    }
+
+    @Test
+    @DisplayName("a damaged stored key never blocks login, but leaves the key locked (and unchanged)")
+    void damagedKeyStaysLocked() throws Exception {
+        String name = uniqueName();
+        User stored = account(name);
+        stored.setPrivateKeyEnc("v1:broken:value:here");
+        stored.setSigningKey(null);
+        User u = service.login(name, "demo1234");
+        assertNull(u.getSigningKey());
+        assertEquals(TestData.PUBLIC_KEY, u.getPublicKey());
+        verify(userDAO, never()).saveKeysIfMissing(any());
     }
 }
