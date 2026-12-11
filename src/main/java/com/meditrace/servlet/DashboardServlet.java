@@ -3,6 +3,7 @@ package com.meditrace.servlet;
 import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.User;
 import com.meditrace.service.DashboardService;
+import com.meditrace.service.HandoverService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,6 +35,7 @@ public class DashboardServlet extends BaseServlet {
             DashboardService service = new DashboardService(blockchain(), miner(), validator());
             req.setAttribute("user", user);
             req.setAttribute("view", service.build(user));
+            req.setAttribute("handover", new HandoverService(miner()).buildPanel(user));
             consumeFlash(req);
             forward(req, resp, "dashboard/" + user.getRole().getSlug() + ".jsp");
         } catch (DataAccessException e) {

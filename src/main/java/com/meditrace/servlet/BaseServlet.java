@@ -39,17 +39,43 @@ public abstract class BaseServlet extends HttpServlet {
         return session == null ? null : (User) session.getAttribute(AppConstants.SESSION_USER);
     }
 
-    /** Stores a one-time message that the next page will display and remove. */
+    /**
+     * Stores a one-time neutral message that the next page will display and remove.
+     *
+     * @param req     current request
+     * @param message text to show
+     */
     protected void setFlash(HttpServletRequest req, String message) {
-        req.getSession().setAttribute(AppConstants.SESSION_FLASH, message);
+        setFlash(req, message, AppConstants.FLASH_INFO);
     }
 
-    /** Moves a pending flash message into the request (attribute "flash") so it is shown only once. */
+    /**
+     * Stores a one-time message with a style (ok / error / info) for the next page.
+     *
+     * @param req     current request
+     * @param message text to show
+     * @param type    one of the {@code AppConstants.FLASH_*} values
+     */
+    protected void setFlash(HttpServletRequest req, String message, String type) {
+        HttpSession session = req.getSession();
+        session.setAttribute(AppConstants.SESSION_FLASH, message);
+        session.setAttribute(AppConstants.SESSION_FLASH_TYPE, type);
+    }
+
+    /**
+     * Moves a pending flash message into the request (attributes "flash" and "flashType")
+     * so it is shown only once.
+     *
+     * @param req current request
+     */
     protected void consumeFlash(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         if (session != null && session.getAttribute(AppConstants.SESSION_FLASH) != null) {
             req.setAttribute("flash", session.getAttribute(AppConstants.SESSION_FLASH));
+            Object type = session.getAttribute(AppConstants.SESSION_FLASH_TYPE);
+            req.setAttribute("flashType", type == null ? AppConstants.FLASH_INFO : type);
             session.removeAttribute(AppConstants.SESSION_FLASH);
+            session.removeAttribute(AppConstants.SESSION_FLASH_TYPE);
         }
     }
 

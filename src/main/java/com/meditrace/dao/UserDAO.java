@@ -4,6 +4,7 @@ import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.Role;
 import com.meditrace.model.User;
 import com.meditrace.model.UserFactory;
+import com.meditrace.util.ConnectionProvider;
 
 import java.time.LocalDateTime;
 import java.util.EnumMap;
@@ -17,6 +18,20 @@ import java.util.Optional;
  * {@link UserFactory}.
  */
 public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
+
+    /** Creates a DAO that uses the application's MySQL database. */
+    public UserDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public UserDAO(ConnectionProvider connections) {
+        super(connections);
+    }
 
     private static final String COLUMNS =
             "user_id, username, email, password_hash, full_name, role, company, city, license_no, created_at";
@@ -74,6 +89,17 @@ public class UserDAO extends AbstractDAO implements GenericDAO<User, Long> {
 
     public Optional<User> findByUsername(String username) throws DataAccessException {
         return queryOne("SELECT " + COLUMNS + " FROM users WHERE username = ?", MAPPER, username);
+    }
+
+    /**
+     * All accounts of one role, e.g. the distributors a manufacturer can ship to.
+     *
+     * @param role the role
+     * @return users ordered by company
+     * @throws DataAccessException on SQL errors
+     */
+    public List<User> findByRole(Role role) throws DataAccessException {
+        return queryList("SELECT " + COLUMNS + " FROM users WHERE role = ? ORDER BY company, city", MAPPER, role);
     }
 
     public boolean existsByUsername(String username) throws DataAccessException {

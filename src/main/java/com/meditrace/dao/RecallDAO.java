@@ -2,6 +2,7 @@ package com.meditrace.dao;
 
 import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.Recall;
+import com.meditrace.util.ConnectionProvider;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -11,6 +12,20 @@ import java.util.Optional;
  * JDBC access to the {@code recalls} table.
  */
 public class RecallDAO extends AbstractDAO implements GenericDAO<Recall, Long> {
+
+    /** Creates a DAO that uses the application's MySQL database. */
+    public RecallDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public RecallDAO(ConnectionProvider connections) {
+        super(connections);
+    }
 
     private static final String COLUMNS = "recall_id, batch_id, issued_by, reason, severity, recall_date, active";
 

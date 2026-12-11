@@ -2,6 +2,7 @@ package com.meditrace.dao;
 
 import com.meditrace.blockchain.Block;
 import com.meditrace.exception.DataAccessException;
+import com.meditrace.util.ConnectionProvider;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -17,6 +18,20 @@ import java.util.Optional;
  * of {@code GenericDAO<T, ID>} in use.
  */
 public class BlockDAO extends AbstractDAO implements GenericDAO<Block, Integer> {
+
+    /** Creates a DAO that uses the application's MySQL database. */
+    public BlockDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public BlockDAO(ConnectionProvider connections) {
+        super(connections);
+    }
 
     private static final String COLUMNS = "block_index, prev_hash, hash, nonce, `timestamp`, data_json, signature";
 

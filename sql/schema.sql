@@ -13,7 +13,7 @@ CREATE DATABASE IF NOT EXISTS meditrace
 USE meditrace;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS reports, scans, recalls, transactions, blocks, packs, batches, users;
+DROP TABLE IF EXISTS transaction_packs, reports, scans, recalls, transactions, blocks, packs, batches, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -63,12 +63,15 @@ CREATE TABLE batches (
 
 -- ---------------------------------------------------------------------
 -- 3. packs : one row per physical pack; pack_code is what the QR encodes
+--    status: IN_CHAIN   = in stock with current_holder_id
+--            IN_TRANSIT = shipped to current_holder_id, receipt not yet confirmed
+--            SOLD       = sold to a customer by the pharmacy (sold_city, sold_at)
 -- ---------------------------------------------------------------------
 CREATE TABLE packs (
     pack_id            BIGINT       NOT NULL AUTO_INCREMENT,
     pack_code          VARCHAR(40)  NOT NULL COMMENT 'e.g. MT-B1023-7F3A9C',
     batch_id           BIGINT       NOT NULL,
-    status             ENUM('IN_CHAIN','SOLD') NOT NULL DEFAULT 'IN_CHAIN',
+    status             ENUM('IN_CHAIN','IN_TRANSIT','SOLD') NOT NULL DEFAULT 'IN_CHAIN',
     current_holder_id  BIGINT       NULL COMMENT 'Who holds the pack now',
     sold_city          VARCHAR(60)  NULL,
     sold_at            DATETIME     NULL,
@@ -102,6 +105,8 @@ CREATE TABLE blocks (
 -- ---------------------------------------------------------------------
 -- 5. transactions : supply-chain events, each sealed into exactly one block
 --    block_index stays NULL until the Miner thread mines the block.
+--    received_at (HANDOVER only) is set when the receiver confirms the consignment;
+--    it is not part of the sealed fingerprint.
 -- ---------------------------------------------------------------------
 CREATE TABLE transactions (
     tx_id         BIGINT        NOT NULL AUTO_INCREMENT,
@@ -113,6 +118,7 @@ CREATE TABLE transactions (
     tx_time       DATETIME      NOT NULL,
     block_index   INT           NULL,
     remarks       VARCHAR(255)  NULL,
+    received_at   DATETIME      NULL COMMENT 'HANDOVER: when the receiver confirmed',
     PRIMARY KEY (tx_id),
     UNIQUE KEY uq_transactions_block (block_index),
     KEY idx_transactions_batch (batch_id),
@@ -177,4 +183,19 @@ CREATE TABLE recalls (
     KEY idx_recalls_batch_active (batch_id, active),
     CONSTRAINT fk_recalls_batch  FOREIGN KEY (batch_id) REFERENCES batches (batch_id),
     CONSTRAINT fk_recalls_issuer FOREIGN KEY (issued_by) REFERENCES users (user_id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- 9. transaction_packs : exactly which packs travelled in each HANDOVER
+--    (many-to-many between transactions and packs). The sorted list of codes is
+--    fingerprinted into the handover's block as packsHash, so adding or removing
+--    a row here after sealing is detected as tampering.
+-- ---------------------------------------------------------------------
+CREATE TABLE transaction_packs (
+    tx_id    BIGINT  NOT NULL,
+    pack_id  BIGINT  NOT NULL,
+    PRIMARY KEY (tx_id, pack_id),
+    KEY idx_tx_packs_pack (pack_id),
+    CONSTRAINT fk_tx_packs_tx   FOREIGN KEY (tx_id) REFERENCES transactions (tx_id),
+    CONSTRAINT fk_tx_packs_pack FOREIGN KEY (pack_id) REFERENCES packs (pack_id)
 ) ENGINE = InnoDB;

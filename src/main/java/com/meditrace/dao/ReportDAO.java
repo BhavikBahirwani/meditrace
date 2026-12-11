@@ -2,6 +2,7 @@ package com.meditrace.dao;
 
 import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.Report;
+import com.meditrace.util.ConnectionProvider;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,6 +12,20 @@ import java.util.Optional;
  * JDBC access to the {@code reports} table (customer fake-medicine complaints).
  */
 public class ReportDAO extends AbstractDAO implements GenericDAO<Report, Long> {
+
+    /** Creates a DAO that uses the application's MySQL database. */
+    public ReportDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public ReportDAO(ConnectionProvider connections) {
+        super(connections);
+    }
 
     private static final String COLUMNS = "report_id, pack_code, scan_id, reporter_name, reporter_phone, city, "
             + "description, status, created_at";

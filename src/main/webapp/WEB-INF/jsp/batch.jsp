@@ -7,7 +7,7 @@
 
 <main class="container dash-body">
     <c:if test="${not empty flash}">
-        <div class="alert alert-ok" role="status"><p><c:out value="${flash}"/></p></div>
+        <div class="alert alert-${empty flashType ? 'ok' : flashType}" role="status"><p><c:out value="${flash}"/></p></div>
     </c:if>
 
     <section class="card">

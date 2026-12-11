@@ -9,6 +9,11 @@
     <%@ include file="/WEB-INF/jsp/fragments/dash-top.jspf" %>
 
     <div class="dash-grid">
+        <%@ include file="/WEB-INF/jsp/fragments/incoming.jspf" %>
+
+        <c:set var="shipTitle" value="Ship to a pharmacy"/>
+        <%@ include file="/WEB-INF/jsp/fragments/ship.jspf" %>
+
         <c:set var="stockTitle" value="Stock in your warehouse"/>
         <c:set var="linkBatches" value="${false}"/>
         <%@ include file="/WEB-INF/jsp/fragments/stock.jspf" %>

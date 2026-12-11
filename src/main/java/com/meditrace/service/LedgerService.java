@@ -17,6 +17,7 @@ import com.meditrace.model.Transaction;
 import com.meditrace.model.TxType;
 import com.meditrace.model.User;
 import com.meditrace.util.DBConnection;
+import com.meditrace.util.HashUtil;
 import com.meditrace.util.JsonUtil;
 
 import java.sql.Connection;
@@ -95,6 +96,13 @@ public class LedgerService implements LedgerGateway {
             // Seal the batch details + every pack code: later edits to batches/packs are detectable.
             batch.setPackCodes(packDAO.findCodesByBatch(batch.getBatchId()));
             json.put("batchHash", batch.computeHash());
+        } else {
+            // Seal exactly which packs travelled, so swapping packs in or out of a handover
+            // afterwards is detectable. Older batch-level handovers have no pack list.
+            List<String> codes = transactionDAO.findPackCodesByTransaction(tx.getTxId());
+            if (!codes.isEmpty()) {
+                json.put("packsHash", HashUtil.fingerprintCodes(codes));
+            }
         }
         return json.toJson();
     }

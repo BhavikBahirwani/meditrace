@@ -1,0 +1,51 @@
+<%--
+    "Ship stock" form for manufacturers and distributors. Needs request attributes
+    "user" and "handover" (HandoverPanel). Before including, set:
+      shipTitle - card heading, e.g. "Ship to a distributor"
+--%>
+<section class="card" id="ship">
+    <h2><c:out value="${shipTitle}"/></h2>
+    <p class="muted small">Moves packs out of your stock in one database transaction and seals the
+        handover on the blockchain. The receiver then confirms delivery.</p>
+    <c:choose>
+        <c:when test="${empty handover.shippable}">
+            <p class="empty">You have no stock that can be shipped right now.</p>
+        </c:when>
+        <c:when test="${empty handover.recipients}">
+            <p class="empty">No receiving accounts are registered yet.</p>
+        </c:when>
+        <c:otherwise>
+            <form method="post" action="${ctx}/${user.role.slug}/handover">
+                <input type="hidden" name="action" value="ship">
+                <div class="field">
+                    <label for="shipBatch">Batch</label>
+                    <select id="shipBatch" name="batchNo" required>
+                        <c:forEach var="s" items="${handover.shippable}">
+                            <option value="${fn:escapeXml(s.batchNo)}"><c:out value="${s.batchNo}"/> · <c:out value="${s.productName}"/> · ${s.inChain} in stock</option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="shipTo">Ship to</label>
+                        <select id="shipTo" name="receiverId" required>
+                            <c:forEach var="r" items="${handover.recipients}">
+                                <option value="${r.userId}"><c:out value="${r.displayName}"/></option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="shipQty">Number of packs</label>
+                        <input id="shipQty" name="quantity" type="number" min="1" max="500" required placeholder="6">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="shipRemarks">Remarks <span class="muted">(optional)</span></label>
+                    <input id="shipRemarks" name="remarks" type="text" maxlength="255"
+                           placeholder="Invoice no., transporter, cold-chain notes">
+                </div>
+                <button class="btn btn-area btn-block" type="submit">Ship &amp; seal handover</button>
+            </form>
+        </c:otherwise>
+    </c:choose>
+</section>

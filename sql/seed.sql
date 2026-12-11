@@ -75,16 +75,16 @@ INSERT INTO packs (pack_code, batch_id, status, current_holder_id, created_at) V
 ('MT-B0991-2B2337', 4, 'IN_CHAIN', 3, '2026-03-06 12:00:00');
 
 -- ---------------------------------------------------------------- transactions (block_index filled in by the Miner)
-INSERT INTO transactions (batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, remarks) VALUES
-(4, 'REGISTER', 1, NULL, 6,  '2026-03-06 12:00:00', 'Batch registered at Baddi plant'),
-(4, 'HANDOVER', 1, 2,    6,  '2026-03-20 16:30:00', 'Dispatched via road, invoice XYZ/INV/0412'),
-(4, 'HANDOVER', 2, 3,    6,  '2026-04-02 11:10:00', 'Delivered to Sharma Medicals'),
-(1, 'REGISTER', 1, NULL, 12, '2026-07-02 09:00:00', 'Batch registered at Baddi plant'),
-(1, 'HANDOVER', 1, 2,    12, '2026-07-18 14:25:00', 'Dispatched via road, invoice XYZ/INV/0877'),
-(1, 'HANDOVER', 2, 3,    12, '2026-08-05 10:40:00', 'Delivered to Sharma Medicals'),
-(2, 'REGISTER', 1, NULL, 8,  '2026-08-11 10:20:00', 'Batch registered at Baddi plant'),
-(2, 'HANDOVER', 1, 2,    8,  '2026-08-29 17:05:00', 'Cold-room storage at Delhi warehouse'),
-(3, 'REGISTER', 1, NULL, 6,  '2026-09-21 15:45:00', 'Batch registered at Baddi plant');
+INSERT INTO transactions (batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, remarks, received_at) VALUES
+(4, 'REGISTER', 1, NULL, 6,  '2026-03-06 12:00:00', 'Batch registered at Baddi plant', NULL),
+(4, 'HANDOVER', 1, 2,    6,  '2026-03-20 16:30:00', 'Dispatched via road, invoice XYZ/INV/0412', '2026-03-22 10:15:00'),
+(4, 'HANDOVER', 2, 3,    6,  '2026-04-02 11:10:00', 'Delivered to Sharma Medicals', '2026-04-02 17:45:00'),
+(1, 'REGISTER', 1, NULL, 12, '2026-07-02 09:00:00', 'Batch registered at Baddi plant', NULL),
+(1, 'HANDOVER', 1, 2,    12, '2026-07-18 14:25:00', 'Dispatched via road, invoice XYZ/INV/0877', '2026-07-20 09:30:00'),
+(1, 'HANDOVER', 2, 3,    12, '2026-08-05 10:40:00', 'Delivered to Sharma Medicals', '2026-08-05 16:20:00'),
+(2, 'REGISTER', 1, NULL, 8,  '2026-08-11 10:20:00', 'Batch registered at Baddi plant', NULL),
+(2, 'HANDOVER', 1, 2,    8,  '2026-08-29 17:05:00', 'Cold-room storage at Delhi warehouse', '2026-08-31 11:00:00'),
+(3, 'REGISTER', 1, NULL, 6,  '2026-09-21 15:45:00', 'Batch registered at Baddi plant', NULL);
 
 -- ---------------------------------------------------------------- scans
 INSERT INTO scans (pack_code, pack_id, result, city, ip_address, user_agent, scanned_at) VALUES

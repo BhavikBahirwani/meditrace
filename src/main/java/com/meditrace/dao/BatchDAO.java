@@ -3,6 +3,7 @@ package com.meditrace.dao;
 import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.Batch;
 import com.meditrace.model.StockLine;
+import com.meditrace.util.ConnectionProvider;
 
 import java.sql.Connection;
 import java.time.LocalDate;
@@ -14,6 +15,20 @@ import java.util.Optional;
  * JDBC access to the {@code batches} table, plus the stock summaries for the dashboards.
  */
 public class BatchDAO extends AbstractDAO implements GenericDAO<Batch, Long> {
+
+    /** Creates a DAO that uses the application's MySQL database. */
+    public BatchDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public BatchDAO(ConnectionProvider connections) {
+        super(connections);
+    }
 
     private static final String COLUMNS = "batch_id, batch_no, medicine_name, strength, dosage_form, "
             + "manufacturer_id, mfg_date, expiry_date, mrp, pack_count, created_at";

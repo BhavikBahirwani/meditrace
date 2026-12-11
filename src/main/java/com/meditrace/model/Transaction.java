@@ -25,6 +25,7 @@ public class Transaction implements Hashable {
     private LocalDateTime txTime;     // stored as DATETIME (whole seconds)
     private Integer blockIndex;       // null until mined
     private String remarks;
+    private LocalDateTime receivedAt; // HANDOVER only: when the receiver confirmed; not part of the hash
 
     /** {@inheritDoc} Fingerprint of the fields that must never change after sealing. */
     @Override
@@ -37,6 +38,32 @@ public class Transaction implements Hashable {
 
     public boolean isAnchored() {
         return blockIndex != null;
+    }
+
+    /**
+     * Whether the receiver has confirmed this handover. REGISTER records count as received.
+     *
+     * @return true once the consignment was accepted
+     */
+    public boolean isReceived() {
+        return txType != TxType.HANDOVER || receivedAt != null;
+    }
+
+    /**
+     * Receipt time formatted for the UI.
+     *
+     * @return e.g. "05 Aug 2026, 10:40 AM", or "" if not received yet
+     */
+    public String getReceivedAtText() {
+        return DateUtil.formatDateTime(receivedAt);
+    }
+
+    public LocalDateTime getReceivedAt() {
+        return receivedAt;
+    }
+
+    public void setReceivedAt(LocalDateTime receivedAt) {
+        this.receivedAt = receivedAt;
     }
 
     public String getTxTimeText() {

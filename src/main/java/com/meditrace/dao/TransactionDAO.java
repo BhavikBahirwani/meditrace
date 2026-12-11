@@ -2,13 +2,19 @@ package com.meditrace.dao;
 
 import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.ActivityItem;
+import com.meditrace.model.Consignment;
 import com.meditrace.model.Transaction;
 import com.meditrace.model.TxType;
+import com.meditrace.util.ConnectionProvider;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -17,8 +23,22 @@ import java.util.Optional;
  */
 public class TransactionDAO extends AbstractDAO implements GenericDAO<Transaction, Long> {
 
+    /** Creates a DAO that uses the application's MySQL database. */
+    public TransactionDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public TransactionDAO(ConnectionProvider connections) {
+        super(connections);
+    }
+
     private static final String COLUMNS =
-            "tx_id, batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, block_index, remarks";
+            "tx_id, batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, block_index, remarks, received_at";
 
     private static final String INSERT_SQL = "INSERT INTO transactions "
             + "(batch_id, tx_type, from_user_id, to_user_id, quantity, tx_time, remarks) VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -34,6 +54,7 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
         t.setTxTime(rs.getObject("tx_time", LocalDateTime.class));
         t.setBlockIndex(getNullableInt(rs, "block_index"));
         t.setRemarks(rs.getString("remarks"));
+        t.setReceivedAt(rs.getObject("received_at", LocalDateTime.class));
         return t;
     };
 
@@ -102,7 +123,7 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
      * The lambda captures {@code userId} (a closure) to decide "Sent to" vs "Received from".
      */
     public List<ActivityItem> findRecentActivity(long userId, int limit) throws DataAccessException {
-        String sql = "SELECT t.tx_type, t.from_user_id, t.quantity, t.tx_time, t.block_index, "
+        String sql = "SELECT t.tx_type, t.from_user_id, t.quantity, t.tx_time, t.block_index, t.received_at, "
                 + "b.batch_no, b.medicine_name, b.strength, "
                 + "fu.company AS from_company, fu.city AS from_city, tu.company AS to_company, tu.city AS to_city "
                 + "FROM transactions t "
@@ -118,6 +139,8 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
                 headline = "Batch registered & sealed";
             } else if (rs.getLong("from_user_id") == userId) {
                 headline = "Sent to " + rs.getString("to_company") + ", " + rs.getString("to_city");
+            } else if (rs.getObject("received_at") == null) {
+                headline = "Incoming from " + rs.getString("from_company") + ", " + rs.getString("from_city");
             } else {
                 headline = "Received from " + rs.getString("from_company") + ", " + rs.getString("from_city");
             }
@@ -126,5 +149,97 @@ public class TransactionDAO extends AbstractDAO implements GenericDAO<Transactio
                     rs.getInt("quantity"), rs.getObject("tx_time", LocalDateTime.class),
                     getNullableInt(rs, "block_index"));
         }, userId, userId, limit);
+    }
+
+    // ---------------------------------------------------------------- handover support
+
+    /**
+     * Records exactly which packs travelled in a handover (table {@code transaction_packs}),
+     * as one JDBC batch on the caller's connection.
+     *
+     * @param con     connection of the surrounding JDBC transaction
+     * @param txId    the HANDOVER transaction
+     * @param packIds the packs shipped
+     * @throws DataAccessException on SQL errors
+     */
+    public void insertPackLinks(Connection con, long txId, List<Long> packIds) throws DataAccessException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO transaction_packs (tx_id, pack_id) VALUES (?, ?)")) {
+            for (Long packId : packIds) {
+                bind(ps, txId, packId);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (SQLException e) {
+            throw new DataAccessException("Could not link packs to transaction " + txId + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Stamps a handover as received. The guards make it succeed once only, and only for
+     * the intended receiver.
+     *
+     * @param con        connection of the surrounding JDBC transaction
+     * @param txId       the HANDOVER transaction
+     * @param receiverId the user confirming receipt
+     * @param receivedAt time of receipt
+     * @return true if the row was updated
+     * @throws DataAccessException on SQL errors
+     */
+    public boolean markReceived(Connection con, long txId, long receiverId, LocalDateTime receivedAt)
+            throws DataAccessException {
+        return executeUpdate(con, "UPDATE transactions SET received_at = ? WHERE tx_id = ? AND to_user_id = ? "
+                + "AND tx_type = 'HANDOVER' AND received_at IS NULL", receivedAt, txId, receiverId) == 1;
+    }
+
+    /**
+     * Consignments shipped to a user that are still waiting for confirmation.
+     *
+     * @param userId the receiver
+     * @param limit  maximum rows
+     * @return oldest first
+     * @throws DataAccessException on SQL errors
+     */
+    public List<Consignment> findIncoming(long userId, int limit) throws DataAccessException {
+        String sql = "SELECT t.tx_id, t.quantity, t.tx_time, t.received_at, t.block_index, t.remarks, "
+                + "b.batch_no, b.medicine_name, b.strength, fu.company, fu.city "
+                + "FROM transactions t JOIN batches b ON b.batch_id = t.batch_id "
+                + "JOIN users fu ON fu.user_id = t.from_user_id "
+                + "WHERE t.tx_type = 'HANDOVER' AND t.to_user_id = ? AND t.received_at IS NULL "
+                + "ORDER BY t.tx_time, t.tx_id LIMIT ?";
+        return queryList(sql, rs -> new Consignment(rs.getLong("tx_id"), rs.getString("batch_no"),
+                rs.getString("medicine_name") + " " + rs.getString("strength"),
+                rs.getString("company") + ", " + rs.getString("city"), rs.getInt("quantity"),
+                rs.getObject("tx_time", LocalDateTime.class), rs.getObject("received_at", LocalDateTime.class),
+                getNullableInt(rs, "block_index"), rs.getString("remarks")), userId, limit);
+    }
+
+    /**
+     * Pack codes carried by one handover - sealed into its block as {@code packsHash}.
+     *
+     * @param txId the transaction
+     * @return codes (unordered; callers sort before hashing)
+     * @throws DataAccessException on SQL errors
+     */
+    public List<String> findPackCodesByTransaction(long txId) throws DataAccessException {
+        return queryList("SELECT p.pack_code FROM transaction_packs tp JOIN packs p ON p.pack_id = tp.pack_id "
+                + "WHERE tp.tx_id = ?", rs -> rs.getString(1), txId);
+    }
+
+    /**
+     * For every transaction of a batch that has a pack list, the codes it carried.
+     * Transactions without a pack list (older batch-level records) are absent from the map.
+     *
+     * @param batchId the batch
+     * @return tx_id to pack codes
+     * @throws DataAccessException on SQL errors
+     */
+    public Map<Long, List<String>> findPackCodesByBatch(long batchId) throws DataAccessException {
+        Map<Long, List<String>> byTx = new HashMap<>();
+        queryList("SELECT tp.tx_id, p.pack_code FROM transaction_packs tp "
+                        + "JOIN packs p ON p.pack_id = tp.pack_id JOIN transactions t ON t.tx_id = tp.tx_id "
+                        + "WHERE t.batch_id = ?",
+                rs -> byTx.computeIfAbsent(rs.getLong(1), k -> new ArrayList<>()).add(rs.getString(2)), batchId);
+        return byTx;
     }
 }

@@ -3,6 +3,7 @@ package com.meditrace.dao;
 import com.meditrace.exception.DataAccessException;
 import com.meditrace.model.Scan;
 import com.meditrace.model.VerificationStatus;
+import com.meditrace.util.ConnectionProvider;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -12,6 +13,20 @@ import java.util.Optional;
  * JDBC access to the {@code scans} table (customer verification log). Append-only.
  */
 public class ScanDAO extends AbstractDAO implements GenericDAO<Scan, Long> {
+
+    /** Creates a DAO that uses the application's MySQL database. */
+    public ScanDAO() {
+        super();
+    }
+
+    /**
+     * Creates a DAO on a specific connection source.
+     *
+     * @param connections where to get JDBC connections (H2 in tests)
+     */
+    public ScanDAO(ConnectionProvider connections) {
+        super(connections);
+    }
 
     private static final String COLUMNS = "s.scan_id, s.pack_code, s.pack_id, s.result, s.city, "
             + "s.ip_address, s.user_agent, s.scanned_at";
