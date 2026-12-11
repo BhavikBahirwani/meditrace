@@ -2,14 +2,19 @@ package com.meditrace.model;
 
 import com.meditrace.util.DateUtil;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
  * A customer's "I think this is fake" complaint (one row of {@code reports}).
- * The reporting form and city heat-map are on the roadmap; Review 1 ships the table,
- * DAO and seed data.
+ * Customers file one from the "Report fake" form on a suspicious verify result; the
+ * manufacturer whose batch the code claims to belong to sees it on their dashboard and
+ * moves it from OPEN to INVESTIGATING to CLOSED. Serializable because the report just filed
+ * is kept in the session for the thank-you page.
  */
-public class Report {
+public class Report implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /** Workflow state of a report. Matches the {@code reports.status} ENUM. */
     public enum Status { OPEN, INVESTIGATING, CLOSED }
@@ -23,6 +28,10 @@ public class Report {
     private String description;
     private Status status = Status.OPEN;
     private LocalDateTime createdAt;
+    /** Batch the code claims to belong to (filled by manufacturer queries only). */
+    private String batchNo;
+    /** Medicine of that batch (filled by manufacturer queries only). */
+    private String productName;
 
     /** Returns the created at text. */
     public String getCreatedAtText() {
@@ -155,5 +164,38 @@ public class Report {
      */
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    /** Returns the batch number the reported code claims, if loaded. */
+    public String getBatchNo() {
+        return batchNo;
+    }
+
+    /**
+     * Sets the batch number.
+     *
+     * @param batchNo the batch number
+     */
+    public void setBatchNo(String batchNo) {
+        this.batchNo = batchNo;
+    }
+
+    /** Returns the medicine name of that batch, if loaded. */
+    public String getProductName() {
+        return productName;
+    }
+
+    /**
+     * Sets the medicine name.
+     *
+     * @param productName the medicine name
+     */
+    public void setProductName(String productName) {
+        this.productName = productName;
+    }
+
+    /** Whether the report still needs attention (OPEN or INVESTIGATING). */
+    public boolean isOpen() {
+        return status != Status.CLOSED;
     }
 }

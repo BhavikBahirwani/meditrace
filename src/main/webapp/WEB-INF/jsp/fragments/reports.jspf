@@ -1,0 +1,47 @@
+<%--
+    Customer "Report fake" complaints about this manufacturer's batches that are still
+    OPEN or INVESTIGATING. Needs request attribute "reports" (List<Report>).
+--%>
+<section class="card" id="reports">
+    <h2>Open customer reports</h2>
+    <c:choose>
+        <c:when test="${empty reports}">
+            <p class="empty">No open reports. Customers can report a suspicious pack from its verify page.</p>
+        </c:when>
+        <c:otherwise>
+            <ul class="list">
+                <c:forEach var="r" items="${reports}">
+                    <li>
+                        <span class="main">
+                            <span class="title">#${r.reportId} ·
+                                <a class="mono" href="${ctx}/verify?code=${fn:escapeXml(r.packCode)}"><c:out value="${r.packCode}"/></a></span>
+                            <span class="sub"><c:out value="${r.productName}"/> · batch <span class="mono"><c:out value="${r.batchNo}"/></span>
+                                · <c:out value="${empty r.city ? 'City not given' : r.city}"/> · ${r.createdAtText}</span>
+                            <span class="sub">&ldquo;<c:out value="${r.description}"/>&rdquo;</span>
+                            <c:if test="${not empty r.reporterName or not empty r.reporterPhone}">
+                                <span class="sub">Contact: <c:out value="${r.reporterName}"/>
+                                    <c:if test="${not empty r.reporterPhone}"> · <c:out value="${r.reporterPhone}"/></c:if></span>
+                            </c:if>
+                        </span>
+                        <span class="side">
+                            <span class="pill ${r.status == 'OPEN' ? 'tampered' : 'warning'}">${r.status == 'OPEN' ? 'Open' : 'Investigating'}</span>
+                            <form method="post" action="${ctx}/manufacturer/reports" class="inline-form">
+                                <input type="hidden" name="reportId" value="${r.reportId}">
+                                <c:choose>
+                                    <c:when test="${r.status == 'OPEN'}">
+                                        <input type="hidden" name="status" value="INVESTIGATING">
+                                        <button class="btn btn-area btn-sm" type="submit">Investigate</button>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <input type="hidden" name="status" value="CLOSED">
+                                        <button class="btn btn-ghost btn-sm" type="submit">Close</button>
+                                    </c:otherwise>
+                                </c:choose>
+                            </form>
+                        </span>
+                    </li>
+                </c:forEach>
+            </ul>
+        </c:otherwise>
+    </c:choose>
+</section>

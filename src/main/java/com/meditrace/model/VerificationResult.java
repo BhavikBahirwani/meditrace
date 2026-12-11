@@ -19,6 +19,7 @@ public class VerificationResult {
     private User currentHolder;
     private Recall recall;
     private long previousScans;
+    private Long scanId;
     private final List<JourneyStep> journey = new ArrayList<>();
 
     /**
@@ -169,5 +170,29 @@ public class VerificationResult {
     /** Returns whether found. */
     public boolean isFound() {
         return status != VerificationStatus.NOT_FOUND;
+    }
+
+    /** Id of the {@code scans} row logged for this check, or null if logging failed. */
+    public Long getScanId() {
+        return scanId;
+    }
+
+    /**
+     * Sets the scan id.
+     *
+     * @param scanId id of the logged scan
+     */
+    public void setScanId(Long scanId) {
+        this.scanId = scanId;
+    }
+
+    /**
+     * Whether the verify page should offer the "Report fake" form: the result is suspicious and the
+     * scan was logged (a report is tied to the scan that showed the warning).
+     *
+     * @return true if the form should be shown
+     */
+    public boolean isReportable() {
+        return status.isReportable() && scanId != null;
     }
 }

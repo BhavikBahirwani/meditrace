@@ -1,4 +1,4 @@
-<%-- Manufacturer dashboard (blue area colour). Data: request attributes "user" and "view". --%>
+<%-- Manufacturer dashboard (blue area colour). Data: request attributes "user", "view", "handover" and "reports". --%>
 <c:set var="pageTitle" value="Manufacturer dashboard"/>
 <c:set var="bodyClass" value="area-manufacturer"/>
 <%@ include file="/WEB-INF/jsp/fragments/head.jspf" %>
@@ -64,6 +64,8 @@
         <c:set var="stockTitle" value="Your batches"/>
         <c:set var="linkBatches" value="${true}"/>
         <%@ include file="/WEB-INF/jsp/fragments/stock.jspf" %>
+
+        <%@ include file="/WEB-INF/jsp/fragments/reports.jspf" %>
 
         <%@ include file="/WEB-INF/jsp/fragments/scans.jspf" %>
     </div>

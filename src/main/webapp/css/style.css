@@ -223,7 +223,7 @@ a:hover { color: var(--brand-dark); }
     margin-bottom: 6px;
 }
 .field .hint { font-size: .875rem; color: var(--ink-soft); margin-top: 4px; }
-input[type=text], input[type=email], input[type=password], input[type=date],
+input[type=text], input[type=email], input[type=password], input[type=date], input[type=tel],
 input[type=number], select {
     width: 100%;
     min-height: 48px;
@@ -234,7 +234,21 @@ input[type=number], select {
     color: var(--ink);
     font: 1rem var(--font-body);
 }
-input:focus, select:focus { border-color: var(--brand); outline: none; }
+textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 10px 14px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-input);
+    background: #fff;
+    color: var(--ink);
+    font: 1rem var(--font-body);
+    resize: vertical;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--brand); outline: none; }
+/* Spam trap: real people never see or fill this field. */
+.hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.report-card { border-left: 4px solid var(--tampered); }
 .grid-2 { display: grid; gap: 0 16px; }
 
 /* Role picker: radio buttons styled as colour-coded cards */
