@@ -12,9 +12,9 @@ flowchart TB
     subgraph Tomcat["Apache Tomcat 10.1 – meditrace.war"]
         F1["EncodingFilter<br/>UTF-8 + security headers"]
         F2["AuthFilter<br/>session + role check"]
-        S["Servlets<br/>Home · Login · Register · Logout<br/>Verify · Dashboard · Batch"]
+        S["Servlets<br/>Home · Login · Register · Logout<br/>Verify · Dashboard · Batch<br/>Handover · Label · Report"]
         J["JSP views + JSTL<br/>css/style.css"]
-        SV["Services<br/>Auth · Batch · Verification<br/>Ledger · Dashboard"]
+        SV["Services<br/>Auth · Batch · Handover · Report<br/>Verification · Ledger · Dashboard"]
         D["DAOs<br/>GenericDAO&lt;T,ID&gt; + AbstractDAO"]
         subgraph BC["blockchain package (pure Java)"]
             CH["Blockchain<br/>List&lt;Block&gt;"]
@@ -24,7 +24,7 @@ flowchart TB
         L["AppContextListener<br/>start / stop"]
     end
 
-    DB[("MySQL 8<br/>8 tables")]
+    DB[("MySQL 8<br/>9 tables")]
 
     C1 -- "GET /verify?code=…" --> F1
     C2 --> F1

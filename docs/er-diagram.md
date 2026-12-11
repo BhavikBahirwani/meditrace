@@ -11,6 +11,8 @@ erDiagram
     USERS ||--o{ TRANSACTIONS : "sends (from)"
     USERS |o--o{ TRANSACTIONS : "receives (to)"
     BLOCKS |o--o| TRANSACTIONS : "seals"
+    TRANSACTIONS ||--o{ TRANSACTION_PACKS : "carries"
+    PACKS ||--o{ TRANSACTION_PACKS : "travels in"
     PACKS |o--o{ SCANS : "is scanned in"
     SCANS |o--o{ REPORTS : "leads to"
     BATCHES ||--o{ RECALLS : "is recalled by"
@@ -27,6 +29,8 @@ erDiagram
         VARCHAR city
         VARCHAR license_no
         DATETIME created_at
+        VARCHAR public_key "RSA-2048, Base64 X.509"
+        VARCHAR private_key_enc "AES-256-GCM, key from password"
     }
     BATCHES {
         BIGINT batch_id PK
@@ -45,7 +49,7 @@ erDiagram
         BIGINT pack_id PK
         VARCHAR pack_code UK "MT-B1023-7F3A9C"
         BIGINT batch_id FK
-        ENUM status "IN_CHAIN|SOLD"
+        ENUM status "IN_CHAIN|IN_TRANSIT|SOLD"
         BIGINT current_holder_id FK
         VARCHAR sold_city
         DATETIME sold_at
@@ -57,8 +61,8 @@ erDiagram
         CHAR hash UK "SHA-256"
         BIGINT nonce "proof-of-work"
         BIGINT timestamp "epoch ms"
-        TEXT data_json "payload incl. txHash, batchHash"
-        VARCHAR signature "reserved"
+        TEXT data_json "txHash, batchHash/packsHash, signature, signerKey"
+        VARCHAR signature "copy of the sealed RSA signature"
     }
     TRANSACTIONS {
         BIGINT tx_id PK
@@ -70,6 +74,12 @@ erDiagram
         DATETIME tx_time
         INT block_index FK, UK "NULL until mined"
         VARCHAR remarks
+        DATETIME received_at "HANDOVER: receiver confirmed"
+        VARCHAR signature "RSA signature of the acting user"
+    }
+    TRANSACTION_PACKS {
+        BIGINT tx_id PK, FK
+        BIGINT pack_id PK, FK
     }
     SCANS {
         BIGINT scan_id PK
@@ -107,6 +117,8 @@ erDiagram
 
 - **One `users` table with a `role` column** rather than three tables. The three roles share the same columns, and the Java side still gets proper subclasses through `UserFactory`.
 - **`packs` is one row per physical pack.** That is what makes a copied QR detectable: a second scan of a code whose status is already `SOLD`.
+- **`transaction_packs` is a pure link table** (composite primary key). A handover can carry part of a batch, so each pack gets its own journey; the sorted list of codes is sealed in the block as `packsHash`.
+- **Only the public key is readable.** `private_key_enc` is useless without the user's password, and the block seals a fingerprint of the public key, so replacing a key is detected.
 - **`transactions.block_index` is nullable and UNIQUE.** A row is written immediately, then the Miner thread links it to exactly one block.
 - **`scans.pack_code` has no foreign key**, so scans of unknown (fake) codes are recorded too.
 - **`blocks.data_json` is `TEXT`, not `JSON`.** MySQL would re-format a JSON column and change the hash.

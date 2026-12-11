@@ -20,7 +20,7 @@
 
     <div class="label-grid">
         <c:forEach var="l" items="${labels}">
-            <figure class="label">
+            <figure class="qr-label">
                 <div class="qr">${l.qrSvg}</div>
                 <figcaption>
                     <strong class="mono"><c:out value="${l.packCode}"/></strong>

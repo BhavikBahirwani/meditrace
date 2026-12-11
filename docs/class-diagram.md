@@ -181,6 +181,9 @@ classDiagram
     BaseServlet <|-- VerifyServlet
     BaseServlet <|-- DashboardServlet
     BaseServlet <|-- BatchServlet
+    BaseServlet <|-- HandoverServlet
+    BaseServlet <|-- LabelServlet
+    BaseServlet <|-- ReportServlet
     HttpFilter <|-- EncodingFilter
     HttpFilter <|-- AuthFilter
     ServletContextListener <|.. AppContextListener
@@ -189,4 +192,14 @@ classDiagram
     VerifyServlet --> VerificationService
     DashboardServlet --> DashboardService
     BatchServlet --> BatchService
+    HandoverServlet --> HandoverService
+    LabelServlet --> BatchService
+    LabelServlet ..> QrCodeUtil
+    ReportServlet --> ReportService
+    DashboardServlet --> HandoverService
+    DashboardServlet --> ReportService
+    HandoverService ..> RecordSigner : signs handovers
+    BatchService ..> RecordSigner : signs registrations
+    RecordSigner ..> SignatureUtil
+    VerificationService ..> SignatureUtil : checks signatures
 ```
