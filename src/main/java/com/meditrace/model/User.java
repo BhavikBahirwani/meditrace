@@ -3,6 +3,7 @@ package com.meditrace.model;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Abstract base class for every supply-chain participant (one row of the {@code users} table).
@@ -55,6 +56,27 @@ public abstract class User implements Serializable {
     /** Only pharmacies sell to customers; {@link Pharmacy} overrides this. */
     public boolean canSellToCustomer() {
         return false;
+    }
+
+    /**
+     * The role this participant ships stock to. Manufacturers ship to distributors and
+     * distributors to pharmacies; a pharmacy sells to customers instead, so the default is
+     * empty and the two subclasses override it (polymorphism instead of a role switch).
+     *
+     * @return the receiving role, or empty if this participant does not ship
+     */
+    public Optional<Role> getShipsToRole() {
+        return Optional.empty();
+    }
+
+    /**
+     * Whether this participant may hand stock over to an account of the given role.
+     *
+     * @param receiver role of the intended receiver
+     * @return true if the handover follows the supply-chain order
+     */
+    public boolean canShipTo(Role receiver) {
+        return receiver != null && getShipsToRole().filter(r -> r == receiver).isPresent();
     }
 
     // ---------------------------------------------------------------- concrete helpers

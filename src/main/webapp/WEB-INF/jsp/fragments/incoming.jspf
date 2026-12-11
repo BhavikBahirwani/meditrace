@@ -1,0 +1,37 @@
+<%--
+    Consignments shipped to this distributor / pharmacy that still need confirming.
+    Needs request attributes "user" and "handover" (HandoverPanel).
+--%>
+<section class="card" id="incoming">
+    <h2>Incoming consignments</h2>
+    <c:choose>
+        <c:when test="${empty handover.incoming}">
+            <p class="empty">Nothing is on its way to you right now.</p>
+        </c:when>
+        <c:otherwise>
+            <ul class="list">
+                <c:forEach var="c" items="${handover.incoming}">
+                    <li>
+                        <span class="main">
+                            <span class="title"><c:out value="${c.quantity}"/> packs · <span class="mono"><c:out value="${c.batchNo}"/></span>
+                                · <c:out value="${c.productName}"/></span>
+                            <span class="sub">From <c:out value="${c.fromName}"/> · shipped ${c.shippedAtText}</span>
+                            <c:if test="${not empty c.remarks}"><span class="sub"><c:out value="${c.remarks}"/></span></c:if>
+                        </span>
+                        <span class="side">
+                            <c:choose>
+                                <c:when test="${c.sealed}"><span class="pill genuine">Block #${c.blockIndex}</span></c:when>
+                                <c:otherwise><span class="pill warning">Waiting for miner</span></c:otherwise>
+                            </c:choose>
+                            <form method="post" action="${ctx}/${user.role.slug}/handover" class="inline-form">
+                                <input type="hidden" name="action" value="receive">
+                                <input type="hidden" name="txId" value="${c.txId}">
+                                <button class="btn btn-area btn-sm" type="submit">Confirm receipt</button>
+                            </form>
+                        </span>
+                    </li>
+                </c:forEach>
+            </ul>
+        </c:otherwise>
+    </c:choose>
+</section>

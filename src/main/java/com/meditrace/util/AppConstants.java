@@ -15,6 +15,14 @@ public final class AppConstants {
     public static final String SESSION_USER = "currentUser";
     /** One-time success / info message shown after a redirect. */
     public static final String SESSION_FLASH = "flash";
+    /** Style of the flash message: {@link #FLASH_OK}, {@link #FLASH_ERROR} or {@link #FLASH_INFO}. */
+    public static final String SESSION_FLASH_TYPE = "flashType";
+    /** Flash style for a completed action (green). */
+    public static final String FLASH_OK = "ok";
+    /** Flash style for a rejected action (red). */
+    public static final String FLASH_ERROR = "error";
+    /** Flash style for neutral information (purple). */
+    public static final String FLASH_INFO = "info";
 
     // ---- ServletContext attributes (application-wide singletons created by the listener)
     public static final String CTX_BLOCKCHAIN = "meditrace.blockchain";

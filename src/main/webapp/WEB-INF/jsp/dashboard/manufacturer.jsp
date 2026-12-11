@@ -58,6 +58,9 @@
 
         <%@ include file="/WEB-INF/jsp/fragments/activity.jspf" %>
 
+        <c:set var="shipTitle" value="Ship to a distributor"/>
+        <%@ include file="/WEB-INF/jsp/fragments/ship.jspf" %>
+
         <c:set var="stockTitle" value="Your batches"/>
         <c:set var="linkBatches" value="${true}"/>
         <%@ include file="/WEB-INF/jsp/fragments/stock.jspf" %>

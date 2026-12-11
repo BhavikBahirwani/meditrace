@@ -1,6 +1,7 @@
 package com.meditrace.dao;
 
 import com.meditrace.exception.DataAccessException;
+import com.meditrace.util.ConnectionProvider;
 import com.meditrace.util.DBConnection;
 
 import java.sql.Connection;
@@ -31,9 +32,31 @@ import java.util.Optional;
  */
 public abstract class AbstractDAO {
 
-    /** Opens a connection from the singleton. */
+    /** Where connections come from: MySQL in production, H2 in the DAO tests. */
+    private final ConnectionProvider connections;
+
+    /** Uses the application's MySQL database ({@link DBConnection}). */
+    protected AbstractDAO() {
+        this(ConnectionProvider.mysql());
+    }
+
+    /**
+     * Uses the given connection source (e.g. an in-memory H2 database in tests).
+     *
+     * @param connections supplier of JDBC connections
+     */
+    protected AbstractDAO(ConnectionProvider connections) {
+        this.connections = connections;
+    }
+
+    /**
+     * Opens a connection from the configured provider.
+     *
+     * @return a new connection the caller must close
+     * @throws DataAccessException if the database cannot be reached
+     */
     protected Connection open() throws DataAccessException {
-        return DBConnection.getInstance().getConnection();
+        return connections.getConnection();
     }
 
     // ---------------------------------------------------------------- queries

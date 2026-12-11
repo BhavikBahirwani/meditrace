@@ -485,6 +485,8 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 .list .side { text-align: right; flex: none; font-size: .875rem; }
 
 .empty { color: var(--ink-soft); margin: 0; }
+.inline-form { margin: 8px 0 0; }
+.alert-error p, .alert-ok p, .alert-info p { overflow-wrap: anywhere; }
 
 .code-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 .code-grid a {

@@ -21,6 +21,7 @@ import com.meditrace.model.TxType;
 import com.meditrace.model.User;
 import com.meditrace.model.VerificationResult;
 import com.meditrace.model.VerificationStatus;
+import com.meditrace.util.HashUtil;
 import com.meditrace.util.JsonUtil;
 import com.meditrace.util.ValidationUtil;
 
@@ -50,16 +51,47 @@ public class VerificationService {
     private static final Logger LOG = Logger.getLogger(VerificationService.class.getName());
 
     private final Blockchain blockchain;
-    private final PackDAO packDAO = new PackDAO();
-    private final BatchDAO batchDAO = new BatchDAO();
-    private final TransactionDAO transactionDAO = new TransactionDAO();
-    private final BlockDAO blockDAO = new BlockDAO();
-    private final UserDAO userDAO = new UserDAO();
-    private final RecallDAO recallDAO = new RecallDAO();
-    private final ScanDAO scanDAO = new ScanDAO();
+    private final PackDAO packDAO;
+    private final BatchDAO batchDAO;
+    private final TransactionDAO transactionDAO;
+    private final BlockDAO blockDAO;
+    private final UserDAO userDAO;
+    private final RecallDAO recallDAO;
+    private final ScanDAO scanDAO;
 
+    /**
+     * Production constructor: every DAO uses MySQL.
+     *
+     * @param blockchain the trusted in-memory chain
+     */
     public VerificationService(Blockchain blockchain) {
+        this(blockchain, new PackDAO(), new BatchDAO(), new TransactionDAO(), new BlockDAO(), new UserDAO(),
+                new RecallDAO(), new ScanDAO());
+    }
+
+    /**
+     * Constructor with every collaborator supplied (unit tests pass Mockito mocks).
+     *
+     * @param blockchain     the trusted in-memory chain
+     * @param packDAO        packs table
+     * @param batchDAO       batches table
+     * @param transactionDAO transactions table
+     * @param blockDAO       blocks table
+     * @param userDAO        users table
+     * @param recallDAO      recalls table
+     * @param scanDAO        scans table
+     */
+    public VerificationService(Blockchain blockchain, PackDAO packDAO, BatchDAO batchDAO,
+                               TransactionDAO transactionDAO, BlockDAO blockDAO, UserDAO userDAO,
+                               RecallDAO recallDAO, ScanDAO scanDAO) {
         this.blockchain = blockchain;
+        this.packDAO = packDAO;
+        this.batchDAO = batchDAO;
+        this.transactionDAO = transactionDAO;
+        this.blockDAO = blockDAO;
+        this.userDAO = userDAO;
+        this.recallDAO = recallDAO;
+        this.scanDAO = scanDAO;
     }
 
     /**
@@ -90,6 +122,7 @@ public class VerificationService {
         Batch batch = batchDAO.findById(pack.getBatchId()).orElseThrow(() -> new ProductNotFoundException(code));
         batch.setPackCodes(packDAO.findCodesByBatch(batch.getBatchId()));
         List<Transaction> history = transactionDAO.findByBatch(batch.getBatchId());
+        Map<Long, List<String>> packsByTx = transactionDAO.findPackCodesByBatch(batch.getBatchId());
 
         // Small per-request cache so each participant is loaded from the DB only once.
         Map<Long, User> users = new HashMap<>();
@@ -106,14 +139,14 @@ public class VerificationService {
 
         // ---- 1. integrity: do the DB rows still match what the blockchain sealed?
         try {
-            checkIntegrity(batch, history);
+            checkIntegrity(batch, history, packsByTx);
         } catch (TamperDetectedException e) {
             result.setStatus(VerificationStatus.TAMPERED);
             result.setDetail(e.getMessage());
         }
 
         // ---- 2. journey timeline (built for every status, so the customer sees the facts)
-        buildJourney(result, pack, history, users);
+        buildJourney(result, pack, history, packsByTx, users);
 
         // ---- 3. copied QR?
         if (result.getStatus() == VerificationStatus.GENUINE && pack.isSold()) {
@@ -132,12 +165,19 @@ public class VerificationService {
      *   <li>it must equal the trusted in-memory block at that index (catches a re-mined forgery);</li>
      *   <li>the transaction row's fingerprint must equal the {@code txHash} sealed in the block;</li>
      *   <li>for the REGISTER block, the batch fingerprint (details + all pack codes) must equal
-     *       the sealed {@code batchHash}.</li>
+     *       the sealed {@code batchHash};</li>
+     *   <li>for a HANDOVER block that sealed a pack list, the codes now linked to the handover
+     *       must still produce the sealed {@code packsHash}.</li>
      * </ol>
      *
+     * @param batch     the batch, with its pack codes loaded
+     * @param history   the batch's transactions in time order
+     * @param packsByTx pack codes carried by each handover (absent for batch-level handovers)
      * @throws TamperDetectedException describing the first mismatch
+     * @throws DataAccessException     on database errors
      */
-    void checkIntegrity(Batch batch, List<Transaction> history) throws TamperDetectedException, DataAccessException {
+    void checkIntegrity(Batch batch, List<Transaction> history, Map<Long, List<String>> packsByTx)
+            throws TamperDetectedException, DataAccessException {
         boolean hasRegister = false;
         for (Transaction tx : history) {
             if (tx.getTxType() == TxType.REGISTER) {
@@ -164,6 +204,13 @@ public class VerificationService {
                     throw new TamperDetectedException("Batch " + batch.getBatchNo()
                             + " details (dates, MRP or pack list) no longer match block #" + idx + ".", idx);
                 }
+            } else {
+                String sealedPacksHash = JsonUtil.getString(stored.getDataJson(), "packsHash");
+                if (sealedPacksHash != null && !sealedPacksHash.equals(
+                        HashUtil.fingerprintCodes(packsByTx.getOrDefault(tx.getTxId(), List.of())))) {
+                    throw new TamperDetectedException("The list of packs in the handover of " + tx.getTxTimeText()
+                            + " was changed after it was sealed in block #" + idx + ".", idx);
+                }
             }
         }
         if (!hasRegister) {
@@ -171,10 +218,18 @@ public class VerificationService {
         }
     }
 
-    /** Turns the batch's custody history into timeline steps (uses polymorphic labels). */
+    /**
+     * Turns the custody history into timeline steps (uses polymorphic labels). A handover
+     * that recorded its pack list is shown only if it carried THIS pack, so each pack shows
+     * its own route (e.g. one Paracetamol strip went to Ghaziabad, another to Noida).
+     */
     private void buildJourney(VerificationResult result, Pack pack, List<Transaction> history,
-                              Map<Long, User> users) throws DataAccessException {
+                              Map<Long, List<String>> packsByTx, Map<Long, User> users) throws DataAccessException {
         for (Transaction tx : history) {
+            List<String> carried = packsByTx.get(tx.getTxId());
+            if (carried != null && !carried.contains(pack.getPackCode())) {
+                continue;                       // a handover of other packs from the same batch
+            }
             // REGISTER happens at the manufacturer; a HANDOVER is shown at the receiver.
             long actorId = (tx.getTxType() == TxType.REGISTER || tx.getToUserId() == null)
                     ? tx.getFromUserId() : tx.getToUserId();
@@ -182,8 +237,16 @@ public class VerificationService {
             String hash = tx.isAnchored()
                     ? blockchain.getBlock(tx.getBlockIndex()).map(Block::getShortHash).orElse("")
                     : "";
+            String label;
+            if (actor == null) {
+                label = "Unknown participant";
+            } else if (!tx.isReceived()) {
+                label = "In transit to " + actor.getRole().getDisplayName().toLowerCase();
+            } else {
+                label = actor.getJourneyLabel();                                    // dynamic dispatch
+            }
             result.addStep(new JourneyStep(
-                    actor == null ? "Unknown participant" : actor.getJourneyLabel(),   // dynamic dispatch
+                    label,
                     actor == null ? "-" : actor.getCompany(),
                     actor == null ? "" : actor.getCity(),
                     tx.getTxTimeText(),
