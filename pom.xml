@@ -29,6 +29,7 @@
         <jstl.impl.version>3.0.1</jstl.impl.version>
         <mysql.version>8.4.0</mysql.version>
         <junit.version>5.11.3</junit.version>
+        <zxing.version>3.5.3</zxing.version>
         <mockito.version>5.18.0</mockito.version>
         <h2.version>2.3.232</h2.version>
         <jacoco.version>0.8.13</jacoco.version>
@@ -83,6 +84,13 @@
                     <artifactId>protobuf-java</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+
+        <!-- ZXing (core only): encodes pack URLs as QR codes for the printable labels. -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
         </dependency>
 
         <!-- Unit tests. -->
