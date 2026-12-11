@@ -24,6 +24,7 @@
 
     <section class="card">
         <h2>Pack codes</h2>
+        <p><a class="btn btn-area btn-sm" href="${ctx}/manufacturer/labels?batch=${fn:escapeXml(batch.batchNo)}">Print QR labels</a></p>
         <p class="muted small">Each code is printed as a QR pointing to
             <span class="mono">${pageContext.request.scheme}://${pageContext.request.serverName}:${pageContext.request.serverPort}${ctx}/verify?code=…</span>.
             Click one to test it.</p>

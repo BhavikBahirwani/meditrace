@@ -12,6 +12,13 @@
 
     <display-name>MediTrace</display-name>
 
+    <!-- Public address encoded in the printed QR labels (/manufacturer/labels). For a live demo
+         with a real phone, put the laptop's LAN address here, e.g. http://192.168.1.20:8080/meditrace -->
+    <context-param>
+        <param-name>meditrace.publicBaseUrl</param-name>
+        <param-value>http://localhost:8080/meditrace</param-value>
+    </context-param>
+
     <!-- 1. UTF-8 + security headers for every request -->
     <filter>
         <filter-name>EncodingFilter</filter-name>

@@ -18,6 +18,7 @@
                                 <c:choose>
                                     <c:when test="${linkBatches}">
                                         <a class="mono" href="${ctx}/manufacturer/batches?no=${fn:escapeXml(s.batchNo)}"><c:out value="${s.batchNo}"/></a>
+                                        <a class="small" href="${ctx}/manufacturer/labels?batch=${fn:escapeXml(s.batchNo)}" title="Printable QR labels">QR labels</a>
                                     </c:when>
                                     <c:otherwise><span class="mono"><c:out value="${s.batchNo}"/></span></c:otherwise>
                                 </c:choose>
