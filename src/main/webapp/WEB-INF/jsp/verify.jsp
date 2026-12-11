@@ -80,6 +80,9 @@
                                     <c:when test="${not empty step.blockIndex}">
                                         <span>Block #${step.blockIndex} · <span class="mono">${step.shortHash}…</span></span>
                                         <c:if test="${step.verified}"><span class="pill genuine">✓ verified</span></c:if>
+                                        <c:if test="${not empty step.signedBy}">
+                                            <span class="pill genuine" title="RSA signature checked against this company's public key">Signed by <c:out value="${step.signedBy}"/> ✓</span>
+                                        </c:if>
                                     </c:when>
                                     <c:when test="${step.roleSlug != 'customer'}">
                                         <span class="pill warning">awaiting block</span>

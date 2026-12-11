@@ -7,6 +7,13 @@
             <p><c:out value="${user.city}"/> · signed in as <c:out value="${user.fullName}"/>
                 <c:if test="${not empty user.licenseNo}"> · Licence <span class="mono"><c:out value="${user.licenseNo}"/></span></c:if></p>
             <p class="small" style="margin-top:6px"><c:out value="${user.responsibility}"/></p>
+            <p class="small" style="margin-top:6px">
+                <c:choose>
+                    <c:when test="${not empty user.signingKey}">Digital signing key <span class="mono">${user.keyFingerprint}</span>
+                        unlocked ✓ · your records are signed with RSA-2048</c:when>
+                    <c:otherwise>Your signing key is locked - sign out and sign in again before shipping or registering.</c:otherwise>
+                </c:choose>
+            </p>
         </div>
         <div class="actions">
             <a class="btn btn-light btn-sm" href="${ctx}/">Verify a pack</a>

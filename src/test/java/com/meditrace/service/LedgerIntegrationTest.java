@@ -1,21 +1,26 @@
 package com.meditrace.service;
 
+import com.meditrace.blockchain.Block;
 import com.meditrace.blockchain.Blockchain;
 import com.meditrace.blockchain.ChainValidator;
 import com.meditrace.blockchain.Miner;
 import com.meditrace.blockchain.ValidationReport;
 import com.meditrace.dao.BatchDAO;
+import com.meditrace.dao.BlockDAO;
 import com.meditrace.dao.PackDAO;
 import com.meditrace.dao.RecallDAO;
 import com.meditrace.dao.TransactionDAO;
 import com.meditrace.dao.UserDAO;
 import com.meditrace.model.DashboardView;
 import com.meditrace.model.Transaction;
+import com.meditrace.model.TxType;
 import com.meditrace.model.User;
 import com.meditrace.model.VerificationResult;
 import com.meditrace.model.VerificationStatus;
 import com.meditrace.testsupport.H2Database;
 import com.meditrace.testsupport.TestData;
+import com.meditrace.util.JsonUtil;
+import com.meditrace.util.SignatureUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -161,9 +166,70 @@ class LedgerIntegrationTest {
         assertEquals(0L, dashboards.build(sharma).getStats().get(0).getValue());
     }
 
+    @Test
+    @DisplayName("every sealed record carries the acting user's RSA signature, shown as 'Signed by ...'")
+    void recordsAreSigned() throws Exception {
+        String code = registerAndShip();
+        List<Block> blocks = ledger.loadAllBlocks();
+        for (Block b : blocks.subList(1, blocks.size())) {
+            assertTrue(b.getDataJson().contains("\"signature\""), b.getDataJson());
+            assertEquals(xyz.getKeyFingerprint(), JsonUtil.getString(b.getDataJson(), "signerKey"));
+            assertEquals(JsonUtil.getString(b.getDataJson(), "signature"), b.getSignature());
+        }
+        VerificationResult r = verifier().verify(code, "127.0.0.1", "JUnit");
+        assertEquals(VerificationStatus.GENUINE, r.getStatus(), r.getDetail());
+        assertEquals("XYZ Pharma Pvt. Ltd.", r.getJourney().get(0).getSignedBy());   // registration
+        assertEquals("XYZ Pharma Pvt. Ltd.", r.getJourney().get(1).getSignedBy());   // signed by the sender
+    }
+
+    @Test
+    @DisplayName("replacing a participant's public key in the users table is detected")
+    void swappedPublicKeyDetected() throws Exception {
+        String code = registerAndShip();
+        String attackerKey = SignatureUtil.encodePublicKey(SignatureUtil.generateKeyPair().getPublic());
+        db.execute("UPDATE users SET public_key = '" + attackerKey + "' WHERE username = 'xyzpharma'");
+        VerificationResult r = verifier().verify(code, "127.0.0.1", "JUnit");
+        assertEquals(VerificationStatus.TAMPERED, r.getStatus());
+        assertTrue(r.getDetail().contains("public key"), r.getDetail());
+    }
+
+    @Test
+    @DisplayName("an insider who rewrites a record AND re-mines the chain is still caught by the signature")
+    void reminedForgeryCaughtBySignature() throws Exception {
+        String code = registerAndShip();
+        TransactionDAO txDAO = new TransactionDAO(db);
+        BlockDAO blockDAO = new BlockDAO(db);
+
+        // 1. back-date the handover in SQL and recompute its fingerprint
+        db.execute("UPDATE transactions SET tx_time = DATEADD('DAY', -3, tx_time) WHERE tx_type = 'HANDOVER'");
+        long batchId = new BatchDAO(db).findByBatchNo("B5001").orElseThrow().getBatchId();
+        Transaction forgedTx = txDAO.findByBatch(batchId).stream()
+                .filter(t -> t.getTxType() == TxType.HANDOVER).findFirst().orElseThrow();
+        Block original = blockDAO.findById(forgedTx.getBlockIndex()).orElseThrow();
+        String oldTxHash = JsonUtil.getString(original.getDataJson(), "txHash");
+        String forgedData = original.getDataJson().replace(oldTxHash, forgedTx.computeHash());
+
+        // 2. re-mine that block so every hash in the chain is consistent again, then "restart"
+        Block reMined = new Block(original.getIndex(), original.getPrevHash(), original.getTimestamp(), forgedData);
+        reMined.mine(1);
+        db.execute("UPDATE blocks SET hash = '" + reMined.getHash() + "', nonce = " + reMined.getNonce()
+                + ", data_json = '" + forgedData.replace("'", "''") + "' WHERE block_index = " + original.getIndex());
+        Blockchain restarted = new LedgerService(db).loadOrCreateChain(1);
+        assertTrue(Blockchain.validate(blockDAO.findAll(), 1).isValid(), "the forged chain is internally valid");
+
+        // 3. the hash checks pass, but the old signature does not cover the forged fingerprint
+        VerificationResult r = verifier(restarted).verify(code, "127.0.0.1", "JUnit");
+        assertEquals(VerificationStatus.TAMPERED, r.getStatus());
+        assertTrue(r.getDetail().contains("digital signature"), r.getDetail());
+    }
+
     private VerificationService verifier() {
-        return new VerificationService(chain, new PackDAO(db), new BatchDAO(db), new TransactionDAO(db),
-                new com.meditrace.dao.BlockDAO(db), new UserDAO(db), new RecallDAO(db),
+        return verifier(chain);
+    }
+
+    private VerificationService verifier(Blockchain trusted) {
+        return new VerificationService(trusted, new PackDAO(db), new BatchDAO(db), new TransactionDAO(db),
+                new BlockDAO(db), new UserDAO(db), new RecallDAO(db),
                 new com.meditrace.dao.ScanDAO(db));
     }
 }

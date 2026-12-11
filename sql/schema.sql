@@ -30,6 +30,8 @@ CREATE TABLE users (
     company        VARCHAR(120)  NOT NULL,
     city           VARCHAR(60)   NOT NULL,
     license_no     VARCHAR(40)   NULL COMMENT 'Drug licence / manufacturing licence number',
+    public_key      VARCHAR(600)   NULL COMMENT 'RSA-2048 public key, Base64 X.509 (checks signatures)',
+    private_key_enc VARCHAR(2500)  NULL COMMENT 'RSA private key, AES-256-GCM encrypted with a key from the password',
     created_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id),
     UNIQUE KEY uq_users_username (username),
@@ -97,7 +99,7 @@ CREATE TABLE blocks (
     nonce        BIGINT        NOT NULL,
     `timestamp`  BIGINT        NOT NULL COMMENT 'Epoch milliseconds',
     data_json    TEXT          NOT NULL,
-    signature    VARCHAR(512)  NULL COMMENT 'Reserved for digital signatures (roadmap)',
+    signature    VARCHAR(512)  NULL COMMENT 'Copy of the sealed RSA signature (the hashed copy is in data_json)',
     PRIMARY KEY (block_index),
     UNIQUE KEY uq_blocks_hash (hash)
 ) ENGINE = InnoDB;
@@ -119,6 +121,7 @@ CREATE TABLE transactions (
     block_index   INT           NULL,
     remarks       VARCHAR(255)  NULL,
     received_at   DATETIME      NULL COMMENT 'HANDOVER: when the receiver confirmed',
+    signature     VARCHAR(512)  NULL COMMENT 'RSA signature of the acting user (Base64), sealed in the block',
     PRIMARY KEY (tx_id),
     UNIQUE KEY uq_transactions_block (block_index),
     KEY idx_transactions_batch (batch_id),

@@ -14,6 +14,7 @@ public class JourneyStep {
     private final Integer blockIndex;   // null when not yet sealed (or for the "sold" step)
     private final String shortHash;
     private final boolean verified;
+    private String signedBy;            // company whose RSA signature on this record checked out, or null
 
     /**
      * Creates a timeline step.
@@ -77,5 +78,19 @@ public class JourneyStep {
     /** True when the step's block and record fingerprints checked out. */
     public boolean isVerified() {
         return verified;
+    }
+
+    /** Company whose digital signature on this record was verified, or null if it is unsigned. */
+    public String getSignedBy() {
+        return signedBy;
+    }
+
+    /**
+     * Records who signed this step's record (only after the signature was verified).
+     *
+     * @param signedBy the signer's company name
+     */
+    public void setSignedBy(String signedBy) {
+        this.signedBy = signedBy;
     }
 }

@@ -23,6 +23,7 @@ import com.meditrace.model.User;
 import com.meditrace.util.AppConstants;
 import com.meditrace.util.ConnectionProvider;
 import com.meditrace.util.DateUtil;
+import com.meditrace.util.HashUtil;
 import com.meditrace.util.ValidationUtil;
 
 import java.sql.Connection;
@@ -137,6 +138,7 @@ public class HandoverService {
                     + " can only ship to a " + next.get().getDisplayName().toLowerCase() + ".");
         }
         ensureSaleable(batch, "shipped");
+        RecordSigner.requireKey(sender);                 // must be able to sign before writing anything
 
         Transaction handover = new Transaction();
         handover.setBatchId(batch.getBatchId());
@@ -164,6 +166,10 @@ public class HandoverService {
                     throw new DataAccessException("Pack holders changed during the handover");
                 }
                 transactionDAO.insertPackLinks(con, handover.getTxId(), ids);
+                // The sender signs the record together with the exact list of packs handed over.
+                String packsHash = HashUtil.fingerprintCodes(packs.stream().map(Pack::getPackCode).toList());
+                handover.setSignature(RecordSigner.sign(sender, handover, packsHash));
+                transactionDAO.saveSignature(con, handover.getTxId(), handover.getSignature());
                 con.commit();                                           // all changes become permanent together
             } catch (MediTraceException | RuntimeException e) {
                 con.rollback();                                         // nothing half-shipped can remain

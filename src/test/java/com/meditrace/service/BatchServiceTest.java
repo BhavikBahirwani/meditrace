@@ -12,8 +12,10 @@ import com.meditrace.model.Batch;
 import com.meditrace.model.Pack;
 import com.meditrace.model.Transaction;
 import com.meditrace.model.TxType;
+import com.meditrace.model.User;
 import com.meditrace.testsupport.TestData;
 import com.meditrace.util.ConnectionProvider;
+import com.meditrace.util.SignatureUtil;
 import com.meditrace.util.ValidationUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -99,6 +101,27 @@ class BatchServiceTest {
         ArgumentCaptor<MiningTask> task = ArgumentCaptor.forClass(MiningTask.class);
         verify(miner).submit(task.capture());
         assertEquals(500, task.getValue().txId());
+    }
+
+    @Test
+    @DisplayName("the manufacturer signs the REGISTER record together with the batch fingerprint")
+    void signsRegistration() throws Exception {
+        Batch saved = service.registerBatch(TestData.manufacturer(), TestData.batch("B3005", 3));
+        ArgumentCaptor<Transaction> tx = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionDAO).insert(eq(connection), tx.capture());
+        String signature = tx.getValue().getSignature();
+        verify(transactionDAO).saveSignature(connection, tx.getValue().getTxId(), signature);
+        assertTrue(SignatureUtil.verify(TestData.KEYS.getPublic(),
+                SignatureUtil.message(tx.getValue().computeHash(), saved.computeHash()), signature));
+    }
+
+    @Test
+    @DisplayName("without an unlocked signing key nothing is registered")
+    void lockedKey() throws Exception {
+        User locked = TestData.manufacturer();
+        locked.setSigningKey(null);
+        assertThrows(MediTraceException.class, () -> service.registerBatch(locked, TestData.batch("B3006", 1)));
+        verify(connections, never()).getConnection();
     }
 
     @Test

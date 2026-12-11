@@ -7,14 +7,17 @@ import com.meditrace.model.Role;
 import com.meditrace.model.User;
 import com.meditrace.model.UserFactory;
 import com.meditrace.util.PasswordUtil;
+import com.meditrace.util.SignatureUtil;
 import com.meditrace.util.ValidationUtil;
 
+import java.security.KeyPair;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
 
 /**
  * Registration and login rules.
@@ -24,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * because many servlet threads log in at the same time.
  */
 public class AuthService {
+
+    private static final Logger LOG = Logger.getLogger(AuthService.class.getName());
 
     private static final int MAX_FAILURES = 5;
     private static final Duration LOCK_TIME = Duration.ofMinutes(5);
@@ -87,7 +92,42 @@ public class AuthService {
             throw new AuthenticationException("Incorrect username or password.");
         }
         FAILURES.remove(key);
-        return found.get();
+        User user = found.get();
+        unlockSigningKey(user, password);
+        return user;
+    }
+
+    /**
+     * Makes the user's private key usable for this session. The password just checked is the
+     * only thing that can decrypt it. Accounts from before digital signatures get a key pair now.
+     * A key that cannot be decrypted is never replaced (older blocks were signed with it): the
+     * user can still sign in, but cannot sign new records until an administrator resets the key.
+     */
+    private void unlockSigningKey(User user, String password) throws DataAccessException {
+        if (user.getPublicKey() == null) {
+            assignNewKeys(user, password);
+            if (!userDAO.saveKeysIfMissing(user)) {         // another login stored keys meanwhile
+                user.setPublicKey(null);
+                user.setPrivateKeyEnc(null);
+                user.setSigningKey(null);
+                LOG.warning("Signing keys of " + user.getUsername() + " were created by another login");
+                return;
+            }
+            LOG.info("Generated a signing key pair for " + user.getUsername());
+            return;
+        }
+        user.setSigningKey(SignatureUtil.decryptPrivateKey(user.getPrivateKeyEnc(), password));
+        if (user.getSigningKey() == null) {
+            LOG.warning("Could not unlock the signing key of " + user.getUsername());
+        }
+    }
+
+    /** Creates a key pair, stores the private half encrypted with the password, and unlocks it. */
+    private static void assignNewKeys(User user, String password) {
+        KeyPair pair = SignatureUtil.generateKeyPair();
+        user.setPublicKey(SignatureUtil.encodePublicKey(pair.getPublic()));
+        user.setPrivateKeyEnc(SignatureUtil.encryptPrivateKey(pair.getPrivate(), password));
+        user.setSigningKey(pair.getPrivate());
     }
 
     /**
@@ -143,6 +183,7 @@ public class AuthService {
         user.setCompany(ValidationUtil.truncate(company.trim(), 120));
         user.setCity(ValidationUtil.truncate(city.trim(), 60));
         user.setLicenseNo(ValidationUtil.truncate(ValidationUtil.clean(licenseNo), 40));
+        assignNewKeys(user, password);                  // RSA key pair for signing records
         userDAO.save(user);
         return user;
     }

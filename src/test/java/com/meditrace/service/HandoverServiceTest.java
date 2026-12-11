@@ -21,6 +21,8 @@ import com.meditrace.model.Transaction;
 import com.meditrace.model.TxType;
 import com.meditrace.model.User;
 import com.meditrace.testsupport.TestData;
+import com.meditrace.util.SignatureUtil;
+import com.meditrace.util.HashUtil;
 import com.meditrace.util.ConnectionProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -136,6 +138,31 @@ class HandoverServiceTest {
             ArgumentCaptor<MiningTask> task = ArgumentCaptor.forClass(MiningTask.class);
             verify(miner).submit(task.capture());
             assertEquals(77, task.getValue().txId());
+        }
+
+        @Test
+        @DisplayName("the sender signs the record and the exact pack list inside the transaction")
+        void signsTheHandover() throws Exception {
+            when(packDAO.lockInStock(connection, 10, 1, 2)).thenReturn(packs(2));
+            when(packDAO.moveToHolder(eq(connection), any(), eq(2L), eq(PackStatus.IN_TRANSIT))).thenReturn(2);
+
+            Transaction tx = service.ship(xyz, "B1023", 2, 2, null);
+
+            String expected = SignatureUtil.message(tx.computeHash(),
+                    HashUtil.fingerprintCodes(List.of("MT-B1023-000002", "MT-B1023-000001")));
+            assertTrue(SignatureUtil.verify(TestData.KEYS.getPublic(), expected, tx.getSignature()));
+            verify(transactionDAO).saveSignature(connection, tx.getTxId(), tx.getSignature());
+        }
+
+        @Test
+        @DisplayName("a session without an unlocked signing key cannot ship, and nothing is written")
+        void lockedKeyRejected() throws Exception {
+            User locked = TestData.manufacturer();
+            locked.setSigningKey(null);
+            MediTraceException e = assertThrows(MediTraceException.class,
+                    () -> service.ship(locked, "B1023", 2, 1, null));
+            assertTrue(e.getMessage().contains("sign in again"), e.getMessage());
+            verify(connections, never()).getConnection();
         }
 
         @Test
